@@ -1,4 +1,3 @@
-/// <reference types="@cloudflare/workers-types" />
 import type { D1Database, Fetcher, ExecutionContext } from '@cloudflare/workers-types';
 import crypto from 'node:crypto';
 
@@ -2360,355 +2359,6 @@ export default {
       }
 
       // ------------------------------------------------------------------------
-      // 3.5 PANCHAYATS & WARDS (Local Bodies & Villages)
-      // ------------------------------------------------------------------------
-      if (pathname === '/api/panchayats' && method === 'GET') {
-        const mandalId = url.searchParams.get('mandalId') || url.searchParams.get('mandal_id') || '';
-        const constituencyId = url.searchParams.get('constituencyId') || url.searchParams.get('constituency_id') || '';
-        const districtId = url.searchParams.get('districtId') || url.searchParams.get('district_id') || '';
-        const stateId = url.searchParams.get('stateId') || url.searchParams.get('state_id') || '';
-
-        let query = `
-          SELECT p.*,
-                 m.name as mandal_name,
-                 m.mandal_code as mandal_code,
-                 c.name as constituency_name,
-                 d.name as district_name,
-                 s.name as state_name,
-                 (SELECT COUNT(1) FROM wards w WHERE w.panchayat_id = p.id) as wardCount,
-                 (SELECT COUNT(1) FROM booths b WHERE b.panchayat_id = p.id) as boothCount
-          FROM panchayats p
-          LEFT JOIN mandals m ON p.mandal_id = m.id
-          LEFT JOIN constituencies c ON (p.constituency_id = c.id OR m.constituency_id = c.id)
-          LEFT JOIN districts d ON (p.district_id = d.id OR c.district_id = d.id OR m.district_id = d.id)
-          LEFT JOIN states s ON (p.state_id = s.id OR d.state_id = s.id OR c.state_id = s.id)
-        `;
-        const binds: any[] = [];
-        const whereParts: string[] = [];
-
-        if (mandalId && mandalId !== 'all') {
-          whereParts.push('p.mandal_id = ?');
-          binds.push(mandalId);
-        }
-        if (constituencyId && constituencyId !== 'all') {
-          whereParts.push('(p.constituency_id = ? OR m.constituency_id = ?)');
-          binds.push(constituencyId, constituencyId);
-        }
-        if (districtId && districtId !== 'all') {
-          whereParts.push('(p.district_id = ? OR c.district_id = ?)');
-          binds.push(districtId, districtId);
-        }
-        if (stateId && stateId !== 'all') {
-          whereParts.push('(p.state_id = ? OR d.state_id = ?)');
-          binds.push(stateId, stateId);
-        }
-
-        if (whereParts.length > 0) {
-          query += ` WHERE ${whereParts.join(' AND ')}`;
-        }
-        query += ' ORDER BY p.name ASC';
-
-        const rows = await env.DB.prepare(query).bind(...binds).all<any>().catch(async () => {
-          await env.DB.prepare(`
-            CREATE TABLE IF NOT EXISTS panchayats (
-              id TEXT PRIMARY KEY,
-              name TEXT NOT NULL,
-              code TEXT,
-              type TEXT DEFAULT 'Gram Panchayat',
-              mandal_id TEXT,
-              constituency_id TEXT,
-              district_id TEXT,
-              state_id TEXT,
-              population INTEGER DEFAULT 0,
-              created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-          `).run();
-          return { results: [] };
-        });
-        return jsonResponse(rows?.results || [], 200, 60);
-      }
-
-      if (pathname === '/api/panchayats' && method === 'POST') {
-        invalidateCache('master_');
-        const b: any = await request.json();
-        const id = b.id || `pan_${Date.now()}`;
-        await env.DB.prepare(`
-          INSERT INTO panchayats (id, name, code, type, mandal_id, constituency_id, district_id, state_id, population)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET
-            name = excluded.name,
-            code = excluded.code,
-            type = excluded.type,
-            mandal_id = excluded.mandal_id,
-            constituency_id = excluded.constituency_id,
-            district_id = excluded.district_id,
-            state_id = excluded.state_id,
-            population = excluded.population
-        `).bind(
-          id,
-          b.name,
-          b.code || '',
-          b.type || 'Gram Panchayat',
-          b.mandal_id || b.mandalId || null,
-          b.constituency_id || b.constituencyId || null,
-          b.district_id || b.districtId || null,
-          b.state_id || b.stateId || null,
-          b.population || 0
-        ).run().catch(async () => {
-          await env.DB.prepare(`
-            CREATE TABLE IF NOT EXISTS panchayats (
-              id TEXT PRIMARY KEY,
-              name TEXT NOT NULL,
-              code TEXT,
-              type TEXT DEFAULT 'Gram Panchayat',
-              mandal_id TEXT,
-              constituency_id TEXT,
-              district_id TEXT,
-              state_id TEXT,
-              population INTEGER DEFAULT 0,
-              created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-          `).run();
-          await env.DB.prepare(`
-            INSERT INTO panchayats (id, name, code, type, mandal_id, constituency_id, district_id, state_id, population)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(
-            id,
-            b.name,
-            b.code || '',
-            b.type || 'Gram Panchayat',
-            b.mandal_id || b.mandalId || null,
-            b.constituency_id || b.constituencyId || null,
-            b.district_id || b.districtId || null,
-            b.state_id || b.stateId || null,
-            b.population || 0
-          ).run();
-        });
-        return jsonResponse({ id, ...b });
-      }
-
-      if (pathname.startsWith('/api/panchayats/') && method === 'PUT') {
-        invalidateCache('master_');
-        const id = decodeURIComponent(pathname.substring('/api/panchayats/'.length));
-        const b: any = await request.json();
-        await env.DB.prepare(`
-          UPDATE panchayats
-          SET name = COALESCE(?, name),
-              code = COALESCE(?, code),
-              type = COALESCE(?, type),
-              mandal_id = COALESCE(?, mandal_id),
-              constituency_id = COALESCE(?, constituency_id),
-              district_id = COALESCE(?, district_id),
-              state_id = COALESCE(?, state_id),
-              population = COALESCE(?, population)
-          WHERE id = ?
-        `).bind(
-          b.name || null,
-          b.code !== undefined ? b.code : null,
-          b.type || null,
-          b.mandal_id || b.mandalId || null,
-          b.constituency_id || b.constituencyId || null,
-          b.district_id || b.districtId || null,
-          b.state_id || b.stateId || null,
-          b.population !== undefined ? b.population : null,
-          id
-        ).run();
-        return jsonResponse({ success: true, id });
-      }
-
-      if (pathname.startsWith('/api/panchayats/') && method === 'DELETE') {
-        invalidateCache('master_');
-        const id = decodeURIComponent(pathname.substring('/api/panchayats/'.length));
-        await env.DB.prepare('UPDATE booths SET panchayat_id = NULL WHERE panchayat_id = ?').bind(id).run().catch(() => { });
-        await env.DB.prepare('DELETE FROM wards WHERE panchayat_id = ?').bind(id).run().catch(() => { });
-        await env.DB.prepare('DELETE FROM panchayats WHERE id = ?').bind(id).run();
-        return jsonResponse({ success: true });
-      }
-
-      // Wards
-      if (pathname === '/api/wards' && method === 'GET') {
-        const panchayatId = url.searchParams.get('panchayatId') || url.searchParams.get('panchayat_id') || '';
-        const mandalId = url.searchParams.get('mandalId') || url.searchParams.get('mandal_id') || '';
-        const constituencyId = url.searchParams.get('constituencyId') || url.searchParams.get('constituency_id') || '';
-        const districtId = url.searchParams.get('districtId') || url.searchParams.get('district_id') || '';
-        const stateId = url.searchParams.get('stateId') || url.searchParams.get('state_id') || '';
-
-        let query = `
-          SELECT w.*,
-                 p.name as panchayat_name,
-                 p.type as panchayat_type,
-                 m.name as mandal_name,
-                 c.name as constituency_name,
-                 d.name as district_name,
-                 s.name as state_name,
-                 (SELECT COUNT(1) FROM booths b WHERE b.ward_id = w.id) as boothCount
-          FROM wards w
-          LEFT JOIN panchayats p ON w.panchayat_id = p.id
-          LEFT JOIN mandals m ON (w.mandal_id = m.id OR p.mandal_id = m.id)
-          LEFT JOIN constituencies c ON (w.constituency_id = c.id OR p.constituency_id = c.id)
-          LEFT JOIN districts d ON (w.district_id = d.id OR p.district_id = d.id)
-          LEFT JOIN states s ON (w.state_id = s.id OR p.state_id = s.id)
-        `;
-        const binds: any[] = [];
-        const whereParts: string[] = [];
-
-        if (panchayatId && panchayatId !== 'all') {
-          whereParts.push('w.panchayat_id = ?');
-          binds.push(panchayatId);
-        }
-        if (mandalId && mandalId !== 'all') {
-          whereParts.push('w.mandal_id = ?');
-          binds.push(mandalId);
-        }
-        if (constituencyId && constituencyId !== 'all') {
-          whereParts.push('w.constituency_id = ?');
-          binds.push(constituencyId);
-        }
-        if (districtId && districtId !== 'all') {
-          whereParts.push('w.district_id = ?');
-          binds.push(districtId);
-        }
-        if (stateId && stateId !== 'all') {
-          whereParts.push('w.state_id = ?');
-          binds.push(stateId);
-        }
-
-        if (whereParts.length > 0) {
-          query += ` WHERE ${whereParts.join(' AND ')}`;
-        }
-        query += ' ORDER BY w.ward_number ASC, w.name ASC';
-
-        const rows = await env.DB.prepare(query).bind(...binds).all<any>().catch(async () => {
-          await env.DB.prepare(`
-            CREATE TABLE IF NOT EXISTS wards (
-              id TEXT PRIMARY KEY,
-              name TEXT NOT NULL,
-              ward_number TEXT,
-              type TEXT DEFAULT 'Ward',
-              panchayat_id TEXT,
-              mandal_id TEXT,
-              constituency_id TEXT,
-              district_id TEXT,
-              state_id TEXT,
-              population INTEGER DEFAULT 0,
-              total_voters INTEGER DEFAULT 0,
-              created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-          `).run();
-          return { results: [] };
-        });
-        return jsonResponse(rows?.results || [], 200, 60);
-      }
-
-      if (pathname === '/api/wards' && method === 'POST') {
-        invalidateCache('master_');
-        const b: any = await request.json();
-        const id = b.id || `wrd_${Date.now()}`;
-        await env.DB.prepare(`
-          INSERT INTO wards (id, name, ward_number, type, panchayat_id, mandal_id, constituency_id, district_id, state_id, population, total_voters)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET
-            name = excluded.name,
-            ward_number = excluded.ward_number,
-            type = excluded.type,
-            panchayat_id = excluded.panchayat_id,
-            mandal_id = excluded.mandal_id,
-            constituency_id = excluded.constituency_id,
-            district_id = excluded.district_id,
-            state_id = excluded.state_id,
-            population = excluded.population,
-            total_voters = excluded.total_voters
-        `).bind(
-          id,
-          b.name,
-          b.ward_number || b.wardNumber || '',
-          b.type || 'Ward',
-          b.panchayat_id || b.panchayatId || null,
-          b.mandal_id || b.mandalId || null,
-          b.constituency_id || b.constituencyId || null,
-          b.district_id || b.districtId || null,
-          b.state_id || b.stateId || null,
-          b.population || 0,
-          b.total_voters !== undefined ? b.total_voters : (b.totalVoters || 0)
-        ).run().catch(async () => {
-          await env.DB.prepare(`
-            CREATE TABLE IF NOT EXISTS wards (
-              id TEXT PRIMARY KEY,
-              name TEXT NOT NULL,
-              ward_number TEXT,
-              type TEXT DEFAULT 'Ward',
-              panchayat_id TEXT,
-              mandal_id TEXT,
-              constituency_id TEXT,
-              district_id TEXT,
-              state_id TEXT,
-              population INTEGER DEFAULT 0,
-              total_voters INTEGER DEFAULT 0,
-              created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-          `).run();
-          await env.DB.prepare(`
-            INSERT INTO wards (id, name, ward_number, type, panchayat_id, mandal_id, constituency_id, district_id, state_id, population, total_voters)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `).bind(
-            id,
-            b.name,
-            b.ward_number || b.wardNumber || '',
-            b.type || 'Ward',
-            b.panchayat_id || b.panchayatId || null,
-            b.mandal_id || b.mandalId || null,
-            b.constituency_id || b.constituencyId || null,
-            b.district_id || b.districtId || null,
-            b.state_id || b.stateId || null,
-            b.population || 0,
-            b.total_voters !== undefined ? b.total_voters : (b.totalVoters || 0)
-          ).run();
-        });
-        return jsonResponse({ id, ...b });
-      }
-
-      if (pathname.startsWith('/api/wards/') && method === 'PUT') {
-        invalidateCache('master_');
-        const id = decodeURIComponent(pathname.substring('/api/wards/'.length));
-        const b: any = await request.json();
-        await env.DB.prepare(`
-          UPDATE wards
-          SET name = COALESCE(?, name),
-              ward_number = COALESCE(?, ward_number),
-              type = COALESCE(?, type),
-              panchayat_id = COALESCE(?, panchayat_id),
-              mandal_id = COALESCE(?, mandal_id),
-              constituency_id = COALESCE(?, constituency_id),
-              district_id = COALESCE(?, district_id),
-              state_id = COALESCE(?, state_id),
-              population = COALESCE(?, population),
-              total_voters = COALESCE(?, total_voters)
-          WHERE id = ?
-        `).bind(
-          b.name || null,
-          b.ward_number !== undefined ? b.ward_number : (b.wardNumber !== undefined ? b.wardNumber : null),
-          b.type || null,
-          b.panchayat_id || b.panchayatId || null,
-          b.mandal_id || b.mandalId || null,
-          b.constituency_id || b.constituencyId || null,
-          b.district_id || b.districtId || null,
-          b.state_id || b.stateId || null,
-          b.population !== undefined ? b.population : null,
-          b.total_voters !== undefined ? b.total_voters : (b.totalVoters !== undefined ? b.totalVoters : null),
-          id
-        ).run();
-        return jsonResponse({ success: true, id });
-      }
-
-      if (pathname.startsWith('/api/wards/') && method === 'DELETE') {
-        invalidateCache('master_');
-        const id = decodeURIComponent(pathname.substring('/api/wards/'.length));
-        await env.DB.prepare('UPDATE booths SET ward_id = NULL WHERE ward_id = ?').bind(id).run().catch(() => { });
-        await env.DB.prepare('DELETE FROM wards WHERE id = ?').bind(id).run();
-        return jsonResponse({ success: true });
-      }
-
-      // ------------------------------------------------------------------------
       // 4. MANDALS & MANDAL MEMBERS (Admin Scoped Operations)
       // ------------------------------------------------------------------------
 
@@ -3104,23 +2754,70 @@ export default {
       if ((pathname === '/api/booth-agents' || pathname === '/api/booths/agents') && method === 'POST') {
         const b: any = await request.json();
         const id = b.id || `ba_${Date.now()}`;
+        const volId = b.agentVolunteerId || b.agent_volunteer_id || b.agentVolunteerDocId || '';
+        const boothId = b.boothId || b.booth_id || '';
+
+        // Check if an existing assignment exists for this ID or for this booth + volunteer
+        let existing: any = null;
+        if (b.id) {
+          existing = await env.DB.prepare('SELECT * FROM booth_agents WHERE id = ?').bind(b.id).first<any>();
+        }
+        if (!existing && boothId && volId) {
+          existing = await env.DB.prepare('SELECT * FROM booth_agents WHERE booth_id = ? AND agent_volunteer_id = ?').bind(boothId, volId).first<any>();
+        }
+
+        if (existing) {
+          await env.DB.prepare(`
+            UPDATE booth_agents
+            SET designation = COALESCE(?, designation),
+                agent_name = COALESCE(?, agent_name),
+                agent_mobile = COALESCE(?, agent_mobile),
+                agent_aadhar = COALESCE(?, agent_aadhar),
+                booth_id = COALESCE(?, booth_id),
+                booth_number = COALESCE(?, booth_number),
+                booth_name = COALESCE(?, booth_name),
+                agent_volunteer_id = COALESCE(?, agent_volunteer_id)
+            WHERE id = ?
+          `).bind(
+            b.designation || null,
+            b.agentName || b.agent_name || null,
+            b.agentMobile || b.agent_mobile || null,
+            b.agentAadhar || b.agent_aadhar || null,
+            boothId || null,
+            b.boothNumber || b.booth_number || null,
+            b.boothName || b.booth_name || null,
+            volId || null,
+            existing.id
+          ).run();
+
+          return jsonResponse({ success: true, id: existing.id, adminId: adminCtx.adminId });
+        }
 
         await env.DB.prepare(`
           INSERT INTO booth_agents (
             id, admin_id, booth_id, booth_number, booth_name,
             agent_volunteer_id, agent_name, agent_aadhar, agent_mobile, designation
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            designation = excluded.designation,
+            agent_name = excluded.agent_name,
+            agent_mobile = excluded.agent_mobile,
+            agent_aadhar = excluded.agent_aadhar,
+            booth_id = excluded.booth_id,
+            booth_number = excluded.booth_number,
+            booth_name = excluded.booth_name,
+            agent_volunteer_id = excluded.agent_volunteer_id
         `).bind(
           id,
           adminCtx.adminId,
-          b.boothId || b.booth_id || '',
+          boothId,
           b.boothNumber || b.booth_number || '',
           b.boothName || b.booth_name || '',
-          b.agentVolunteerId || b.agent_volunteer_id || '',
+          volId,
           b.agentName || b.agent_name || '',
           b.agentAadhar || b.agent_aadhar || '',
           b.agentMobile || b.agent_mobile || '',
-          b.designation || 'Booth Agent'
+          b.designation || 'Booth President'
         ).run();
 
         return jsonResponse({ success: true, id, adminId: adminCtx.adminId });
@@ -5079,89 +4776,131 @@ export default {
 
         const b: any = await request.json();
         const voterList: any[] = b.voters || [];
-        let count = 0;
-
-        // Ensure columns exist in voters table
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN panchayat_id TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN ward_id TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN mandal_id TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN constituency_id TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN district_id TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN state_id TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN part_no TEXT`).run().catch(() => { });
-        await env.DB.prepare(`ALTER TABLE voters ADD COLUMN sr_no TEXT`).run().catch(() => { });
+        const statements: any[] = [];
 
         for (const v of voterList) {
           const epic = (v.voter_id || v.voterId || v.epic || '').trim().toUpperCase();
           if (!epic) continue;
-          const id = `vtr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+          const id = v.id || `vtr_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
-          await env.DB.prepare(`
-            INSERT INTO voters (
-              id, voter_id, name, relation_name, relation_type, gender, age, 
-              mobile, email, address, house_no, village, caste, occupation, voting_status, party_inclination, 
-              booth_id, constituency_id, mandal_id, panchayat_id, ward_id, state_id, district_id, part_no, sr_no, is_karyakarta
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(voter_id) DO UPDATE SET
-              name = excluded.name,
-              relation_name = excluded.relation_name,
-              relation_type = excluded.relation_type,
-              gender = excluded.gender,
-              age = excluded.age,
-              mobile = excluded.mobile,
-              email = excluded.email,
-              address = excluded.address,
-              house_no = excluded.house_no,
-              village = excluded.village,
-              caste = excluded.caste,
-              occupation = excluded.occupation,
-              voting_status = excluded.voting_status,
-              party_inclination = excluded.party_inclination,
-              booth_id = excluded.booth_id,
-              constituency_id = excluded.constituency_id,
-              mandal_id = excluded.mandal_id,
-              panchayat_id = excluded.panchayat_id,
-              ward_id = excluded.ward_id,
-              state_id = excluded.state_id,
-              district_id = excluded.district_id,
-              part_no = excluded.part_no,
-              sr_no = excluded.sr_no,
-              is_karyakarta = excluded.is_karyakarta
-          `).bind(
-            id,
-            epic,
-            v.name || 'Unnamed Voter',
-            v.relation_name || v.relationName || '',
-            v.relation_type || v.relationType || '',
-            v.gender || 'Male',
-            parseInt(v.age) || 30,
-            v.mobile || '',
-            v.email || '',
-            v.address || '',
-            v.house_no || v.houseNo || '',
-            v.village || v.ward_name || '',
-            v.caste || '',
-            v.occupation || '',
-            v.voting_status || v.votingStatus || 'unvoted',
-            v.party_inclination || v.partyInclination || 'Neutral',
-            v.booth_id || v.boothId || '',
-            v.constituency_id || v.constituencyId || '',
-            v.mandal_id || v.mandalId || null,
-            v.panchayat_id || v.panchayatId || null,
-            v.ward_id || v.wardId || null,
-            v.state_id || v.stateId || null,
-            v.district_id || v.districtId || null,
-            v.part_no || v.partNo || '',
-            v.sr_no || v.srNo || '',
-            v.is_karyakarta || v.isKaryakarta ? 1 : 0
-          ).run();
-          count++;
+          statements.push(
+            env.DB.prepare(`
+              INSERT INTO voters (
+                id, voter_id, name, relation_name, relation_type, gender, age, 
+                mobile, email, address, house_no, village, caste, occupation, voting_status, party_inclination, 
+                booth_id, constituency_id, mandal_id, panchayat_id, ward_id, state_id, district_id, part_no, sr_no, is_karyakarta
+              ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(voter_id) DO UPDATE SET
+                name = excluded.name,
+                relation_name = excluded.relation_name,
+                relation_type = excluded.relation_type,
+                gender = excluded.gender,
+                age = excluded.age,
+                mobile = excluded.mobile,
+                email = excluded.email,
+                address = excluded.address,
+                house_no = excluded.house_no,
+                village = excluded.village,
+                caste = excluded.caste,
+                occupation = excluded.occupation,
+                voting_status = excluded.voting_status,
+                party_inclination = excluded.party_inclination,
+                booth_id = excluded.booth_id,
+                constituency_id = excluded.constituency_id,
+                mandal_id = excluded.mandal_id,
+                panchayat_id = excluded.panchayat_id,
+                ward_id = excluded.ward_id,
+                state_id = excluded.state_id,
+                district_id = excluded.district_id,
+                part_no = excluded.part_no,
+                sr_no = excluded.sr_no,
+                is_karyakarta = excluded.is_karyakarta
+            `).bind(
+              id,
+              epic,
+              v.name || 'Unnamed Voter',
+              v.relation_name || v.relationName || '',
+              v.relation_type || v.relationType || '',
+              v.gender || 'Male',
+              parseInt(v.age) || 30,
+              v.mobile || '',
+              v.email || '',
+              v.address || '',
+              v.house_no || v.houseNo || '',
+              v.village || v.ward_name || '',
+              v.caste || '',
+              v.occupation || '',
+              v.voting_status || v.votingStatus || 'unvoted',
+              v.party_inclination || v.partyInclination || 'Neutral',
+              v.booth_id || v.boothId || '',
+              v.constituency_id || v.constituencyId || '',
+              v.mandal_id || v.mandalId || null,
+              v.panchayat_id || v.panchayatId || null,
+              v.ward_id || v.wardId || null,
+              v.state_id || v.stateId || null,
+              v.district_id || v.districtId || null,
+              v.part_no || v.partNo || '',
+              v.sr_no || v.srNo || '',
+              v.is_karyakarta || v.isKaryakarta ? 1 : 0
+            )
+          );
         }
 
-        return jsonResponse({ success: true, inserted: count, message: `Imported ${count} voters successfully.` });
+        if (statements.length > 0) {
+          await env.DB.batch(statements);
+        }
+
+        return jsonResponse({ 
+          success: true, 
+          count: statements.length, 
+          inserted: statements.length, 
+          message: `Imported ${statements.length} voters successfully.` 
+        });
       }
 
-      if (pathname.startsWith('/api/voters/') && method === 'PUT') {
+      // Quick voter vital status update (Active, Deceased, Migrated/Shifted)
+      if (pathname.startsWith('/api/voters/') && pathname.endsWith('/status') && method === 'PUT') {
+        invalidateCache('voters_');
+        invalidateCache('sentiments_');
+        const id = pathname.slice('/api/voters/'.length, -('/status'.length));
+        const b: any = await request.json();
+        const vStatus = b.vitalStatus || b.vital_status || 'Active';
+        const dDate = b.deathDate || b.death_date || null;
+        const dNotes = b.deathNotes || b.death_notes || null;
+        const nAddress = b.newAddress || b.new_address || null;
+
+        await env.DB.prepare(`
+          UPDATE voters SET
+            vital_status = ?,
+            death_date = ?,
+            death_notes = ?,
+            new_address = COALESCE(?, new_address),
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? OR voter_id = ?
+        `).bind(vStatus, dDate, dNotes, nAddress, id, id).run();
+
+        // Also sync vital status to health economy table if present
+        await env.DB.prepare(`
+          UPDATE voter_health_economy SET
+            vital_status = ?,
+            death_date = ?,
+            death_notes = ?,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE voter_doc_id = ? OR voter_epic = ?
+        `).bind(vStatus, dDate, dNotes, id, id).run().catch(() => {});
+
+        // Also sync vital status to assessments if present
+        await env.DB.prepare(`
+          UPDATE voter_assessments SET
+            vital_status = ?,
+            updated_at = CURRENT_TIMESTAMP
+          WHERE voter_id = ?
+        `).bind(vStatus, id).run().catch(() => {});
+
+        return jsonResponse({ success: true, message: 'Voter vital status updated successfully.' });
+      }
+
+      if (pathname.startsWith('/api/voters/') && !pathname.endsWith('/status') && !pathname.endsWith('/assessments') && method === 'PUT') {
         invalidateCache('voters_');
         invalidateCache('sentiments_');
         const id = pathname.substring('/api/voters/'.length);

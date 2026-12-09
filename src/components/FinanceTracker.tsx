@@ -1365,7 +1365,7 @@ export default function FinanceTracker() {
                 filteredTransactions.map((tx) => {
                   const isExpense = tx.type === 'expense';
                   return (
-                    <tr key={tx.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/10 transition-colors">
+                    <tr key={tx.id} className="row-hover">
                       <td className="py-2 px-3 max-w-xs md:max-w-sm">
                         <div className="font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5 truncate" title={tx.title}>
                           {isExpense ? (

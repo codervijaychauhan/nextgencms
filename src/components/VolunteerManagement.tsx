@@ -1,21 +1,21 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Plus, 
-  Users, 
-  Search, 
-  CheckCircle, 
-  X, 
-  Trash2, 
-  RefreshCw, 
-  AlertCircle, 
-  Eye, 
-  Edit3, 
-  Star, 
-  Phone, 
-  MessageSquare, 
-  Calendar, 
-  Download, 
-  CheckSquare, 
+import {
+  Plus,
+  Users,
+  Search,
+  CheckCircle,
+  X,
+  Trash2,
+  RefreshCw,
+  AlertCircle,
+  Eye,
+  Edit3,
+  Star,
+  Phone,
+  MessageSquare,
+  Calendar,
+  Download,
+  CheckSquare,
   Square,
   Building2,
   CheckCircle2,
@@ -142,17 +142,17 @@ interface BaseVoter {
   booth_number?: string;
 }
 
-interface IndiaBooth { 
-  id: string; 
-  name: string; 
-  boothNumber?: string; 
-  constituencyId?: string; 
+interface IndiaBooth {
+  id: string;
+  name: string;
+  boothNumber?: string;
+  constituencyId?: string;
 }
 
 export default function VolunteerManagement() {
   const { user, isSuperAdmin, isAdmin, profile } = useAuth();
   const volunteerColumnManager = useTableColumns('volunteers_table', DEFAULT_VOLUNTEER_COLUMNS);
-  
+
   const hasRight = (moduleId: string, right: string) => {
     const userEmail = (user?.email || profile?.email || '').toLowerCase().trim();
     if (userEmail === 'vijaychauhanofficial01@gmail.com' || isSuperAdmin) return true;
@@ -471,9 +471,9 @@ export default function VolunteerManagement() {
 
     const updatedTasks: WorkflowTask[] = (activeKaryakarta.tasks || []).map(t => {
       if (t.id === taskId) {
-        const nextStatus: 'Pending' | 'In Progress' | 'Completed' = 
-          t.status === 'Pending' ? 'In Progress' : 
-          t.status === 'In Progress' ? 'Completed' : 'Pending';
+        const nextStatus: 'Pending' | 'In Progress' | 'Completed' =
+          t.status === 'Pending' ? 'In Progress' :
+            t.status === 'In Progress' ? 'Completed' : 'Pending';
         return { ...t, status: nextStatus };
       }
       return t;
@@ -867,7 +867,7 @@ export default function VolunteerManagement() {
                   const totalTasks = k.tasks?.length || 0;
 
                   return (
-                    <tr key={k.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                    <tr key={k.id} className="row-hover">
                       {volunteerColumnManager.visibleColumns.map(col => {
                         switch (col.id) {
                           case 'sr_no':
@@ -980,11 +980,10 @@ export default function VolunteerManagement() {
                               <td key={col.id} className="py-2 px-3 text-center">
                                 <button
                                   onClick={() => handleToggleStatus(k)}
-                                  className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${
-                                    k.status === 'Active' 
-                                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' 
-                                      : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
-                                  }`}
+                                  className={`px-2 py-0.2 rounded-full text-[10px] font-bold ${k.status === 'Active'
+                                    ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400'
+                                    : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                                    }`}
                                 >
                                   {k.status}
                                 </button>
@@ -1062,9 +1061,9 @@ export default function VolunteerManagement() {
       <AnimatePresence>
         {isViewOpen && activeKaryakarta && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.95, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
             >
@@ -1077,9 +1076,8 @@ export default function VolunteerManagement() {
                   <div>
                     <h3 className="font-bold text-zinc-900 dark:text-white text-lg flex items-center gap-2">
                       {activeKaryakarta.name}
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        activeKaryakarta.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
-                      }`}>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${activeKaryakarta.status === 'Active' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-zinc-200 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400'
+                        }`}>
                         {activeKaryakarta.status}
                       </span>
                     </h3>
@@ -1093,7 +1091,7 @@ export default function VolunteerManagement() {
                   <span className="flex items-center gap-1 text-xs font-bold text-amber-500 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-lg border border-amber-200 dark:border-amber-800/40">
                     <Star size={13} className="fill-amber-400" /> {activeKaryakarta.performanceRating?.toFixed(1) || '5.0'}
                   </span>
-                  <button 
+                  <button
                     onClick={() => setIsViewOpen(false)}
                     className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                   >
@@ -1104,7 +1102,7 @@ export default function VolunteerManagement() {
 
               {/* Modal Body with Hierarchy & Dual Booth Details */}
               <div className="p-5 space-y-5 overflow-y-auto flex-1 text-xs">
-                
+
                 {/* 1. SUPERVISORY LEADERSHIP & HIERARCHY LINKS */}
                 <div className="space-y-2.5">
                   <div className="flex items-center gap-2 text-zinc-900 dark:text-white font-bold text-xs">
@@ -1139,9 +1137,8 @@ export default function VolunteerManagement() {
                         <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 flex items-center gap-1">
                           <Users size={12} /> Assigned Manager
                         </span>
-                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                          getKaryakartaManagerName(activeKaryakarta) ? 'bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
-                        }`}>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${getKaryakartaManagerName(activeKaryakarta) ? 'bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
+                          }`}>
                           {getKaryakartaManagerName(activeKaryakarta) ? 'Team Lead' : 'Direct Under Admin'}
                         </span>
                       </div>
@@ -1196,9 +1193,8 @@ export default function VolunteerManagement() {
                         <span className="text-[10px] font-black uppercase text-purple-600 dark:text-purple-400 flex items-center gap-1">
                           <MapPin size={12} /> 2. Campaign Duty Booth
                         </span>
-                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                          activeKaryakarta.assignedBoothName ? 'bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
-                        }`}>
+                        <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${activeKaryakarta.assignedBoothName ? 'bg-purple-100 dark:bg-purple-900/60 text-purple-700 dark:text-purple-300' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
+                          }`}>
                           {activeKaryakarta.assignedBoothName ? 'Assigned Duty' : 'Unassigned'}
                         </span>
                       </div>
@@ -1275,9 +1271,8 @@ export default function VolunteerManagement() {
                           <span className={`text-xs font-medium ${t.status === 'Completed' ? 'line-through text-zinc-400' : 'text-zinc-800 dark:text-zinc-200'}`}>
                             {t.title}
                           </span>
-                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
-                            t.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
-                          }`}>
+                          <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${t.status === 'Completed' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' : 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400'
+                            }`}>
                             {t.status}
                           </span>
                         </div>
@@ -1322,9 +1317,9 @@ export default function VolunteerManagement() {
       <AnimatePresence>
         {isRecruitOpen && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.97, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
+            <motion.div
+              initial={{ scale: 0.97, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
             >
@@ -1472,7 +1467,7 @@ export default function VolunteerManagement() {
                           const isAlreadyRecruited = karyakartas.some(k => k.voterDocId === String(v.id) || k.voterId === v.voter_id);
 
                           return (
-                            <tr key={v.id} className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30">
+                            <tr key={v.id} className="row-hover">
                               <td className="py-1.5 px-3 font-bold text-zinc-900 dark:text-white">{v.name}</td>
                               <td className="py-1.5 px-3 font-mono text-blue-600 dark:text-blue-400 font-semibold">{v.voter_id}</td>
                               <td className="py-1.5 px-3 font-mono text-zinc-500">{v.mobile || '-'}</td>
@@ -1522,9 +1517,9 @@ export default function VolunteerManagement() {
       <AnimatePresence>
         {isEditOpen && activeKaryakarta && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.97, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
+            <motion.div
+              initial={{ scale: 0.97, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
             >
@@ -1666,9 +1661,9 @@ export default function VolunteerManagement() {
       <AnimatePresence>
         {isTasksOpen && activeKaryakarta && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.97, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
+            <motion.div
+              initial={{ scale: 0.97, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden"
             >
@@ -1743,11 +1738,10 @@ export default function VolunteerManagement() {
                       {activeKaryakarta.tasks.map(t => (
                         <div
                           key={t.id}
-                          className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all ${
-                            t.status === 'Completed'
-                              ? 'bg-zinc-50 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-800/60 opacity-70'
-                              : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800'
-                          }`}
+                          className={`p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all ${t.status === 'Completed'
+                            ? 'bg-zinc-50 dark:bg-zinc-950/40 border-zinc-200 dark:border-zinc-800/60 opacity-70'
+                            : 'bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800'
+                            }`}
                         >
                           <div className="flex items-center gap-2 flex-1 min-w-0">
                             <button
@@ -1765,12 +1759,11 @@ export default function VolunteerManagement() {
                                 {t.title}
                               </p>
                               <div className="flex items-center gap-2 text-[10px] text-zinc-400 mt-0.5">
-                                <span className={`px-1.5 py-0.2 rounded font-bold ${
-                                  t.priority === 'Urgent' ? 'bg-red-100 text-red-600' :
+                                <span className={`px-1.5 py-0.2 rounded font-bold ${t.priority === 'Urgent' ? 'bg-red-100 text-red-600' :
                                   t.priority === 'High' ? 'bg-amber-100 text-amber-600' :
-                                  t.priority === 'Medium' ? 'bg-blue-100 text-blue-600' :
-                                  'bg-zinc-100 text-zinc-600'
-                                }`}>
+                                    t.priority === 'Medium' ? 'bg-blue-100 text-blue-600' :
+                                      'bg-zinc-100 text-zinc-600'
+                                  }`}>
                                   {t.priority || 'Medium'}
                                 </span>
                                 {t.dueDate && (
@@ -1806,9 +1799,9 @@ export default function VolunteerManagement() {
       <AnimatePresence>
         {isDeleteOpen && deletingKaryakarta && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div 
-              initial={{ scale: 0.97, opacity: 0 }} 
-              animate={{ scale: 1, opacity: 1 }} 
+            <motion.div
+              initial={{ scale: 0.97, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.97, opacity: 0 }}
               className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-xl w-full max-w-xs p-5 text-center space-y-3"
             >

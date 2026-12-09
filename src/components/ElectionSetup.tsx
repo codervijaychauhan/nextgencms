@@ -400,7 +400,7 @@ export default function ElectionSetup() {
                   ) : (
                     activeTab === 'elections' ? (
                       elections.map((ele) => (
-                        <tr key={ele.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                        <tr key={ele.id} className="row-hover">
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-2.5">
                               <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center text-blue-600 dark:text-blue-400 font-black text-xs shrink-0 border border-blue-200/50 dark:border-blue-800/50">
@@ -498,7 +498,7 @@ export default function ElectionSetup() {
                       parties.map((party) => {
                         const logo = party.logoUrl || party.logo_url;
                         return (
-                          <tr key={party.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                          <tr key={party.id} className="row-hover">
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-2.5">
                                 {logo ? (

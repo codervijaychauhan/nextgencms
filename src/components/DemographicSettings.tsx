@@ -618,7 +618,7 @@ const DemographicSettings: React.FC = () => {
     const lines = bulkPasteText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     
     return lines.map((line, idx) => {
-      const cleanLine = line.replace(/^\d+[\.\)\-]\s*/, '').trim();
+      const cleanLine = line.replace(/^\d+[.)-]\s*/, '').trim();
       if (!cleanLine) return null;
 
       if (activeTab === 'booths') {
@@ -627,7 +627,7 @@ const DemographicSettings: React.FC = () => {
         let bName = cleanLine;
         let bAddress = '';
         
-        if (parts.length >= 2 && (/^\d+[A-Za-z\-]*$/.test(parts[0]) || !isNaN(Number(parts[0])))) {
+        if (parts.length >= 2 && (/^\d+[A-Za-z-]*$/.test(parts[0]) || !isNaN(Number(parts[0])))) {
           bNum = parts[0];
           bName = parts[1];
           bAddress = parts.slice(2).join(', ');
@@ -646,8 +646,8 @@ const DemographicSettings: React.FC = () => {
 
       if (activeTab === 'wards') {
         const parts = cleanLine.split(/,|\t/).map(s => s.trim()).filter(Boolean);
-        let wNum = '';
-        let wName = cleanLine;
+        let wNum: string;
+        let wName: string;
         if (parts.length >= 2) {
           wNum = parts[0];
           wName = parts[1];
@@ -1783,7 +1783,7 @@ const DemographicSettings: React.FC = () => {
                 </tr>
               ) : (
                 filteredData.map((item) => (
-                  <tr key={item.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors group">
+                  <tr key={item.id} className="row-hover group">
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-2.5">
                         <div className="w-7 h-7 rounded-lg bg-blue-500/5 text-blue-600 flex items-center justify-center border border-blue-500/10 shrink-0">

@@ -2510,7 +2510,7 @@ export default function MandalManagement() {
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 text-zinc-700 dark:text-zinc-300">
                 {filteredMandals.map(mandal => (
-                  <tr key={mandal.id} className="hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-colors">
+                  <tr key={mandal.id} className="row-hover">
                     {/* Code & Mandal */}
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2.5">
@@ -3284,7 +3284,7 @@ export default function MandalManagement() {
                         </thead>
                         <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 font-medium">
                           {filtered.map(v => (
-                            <tr key={v.id || v.voterId} className="hover:bg-zinc-50/80 dark:hover:bg-zinc-900/40 transition-colors">
+                            <tr key={v.id || v.voterId} className="row-hover">
                               <td className="px-4 py-3">
                                 <div className="font-bold text-zinc-900 dark:text-zinc-100 text-xs">
                                   {v.name}

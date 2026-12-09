@@ -5727,7 +5727,7 @@ async function startServer() {
       const a = req.body;
       const { id } = a;
       const bId = a.booth_id || a.boothId;
-      const aVolId = a.agent_volunteer_id || a.agentVolunteerDocId;
+      const aVolId = a.agent_volunteer_id || a.agentVolunteerDocId || a.agentVolunteerId;
 
       if (id && !isNaN(Number(id))) {
         await execute(

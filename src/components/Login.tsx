@@ -186,19 +186,18 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-center items-center bg-[#f8fafc] dark:bg-[#0a0f1d] text-zinc-900 dark:text-zinc-100 p-4 sm:p-6 md:p-8 transition-colors duration-200 relative overflow-x-hidden">
+    <div className="min-h-screen w-full flex flex-col justify-center items-center bg-[#f9fafb] dark:bg-[#09090b] text-zinc-900 dark:text-zinc-100 p-4 sm:p-6 md:p-8 transition-colors duration-200 relative overflow-x-hidden">
       
-      {/* Ambient background soft glow */}
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-indigo-500/5 dark:bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-
       {/* Main Single Centered Authentication Card */}
-      <main className="w-full max-w-[420px] my-auto z-10 space-y-5">
+      <main className="w-full max-w-[400px] my-auto z-10 space-y-4">
         
         {/* Card Container */}
-        <div className="webapp-card p-6 sm:p-7 space-y-4.5 bg-white dark:bg-[#0f172a] border border-zinc-200/90 dark:border-slate-800/90 rounded-2xl shadow-[0_4px_24px_-4px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)]">
+        <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 sm:p-7 space-y-4 shadow-xs">
           
-          <div className="text-center pb-1">
-            <Logo size={42} className="mx-auto" />
+          <div className="text-center pb-1 space-y-1">
+            <Logo size={40} className="mx-auto" />
+            <h1 className="text-lg font-bold text-zinc-900 dark:text-white tracking-tight">Sign In to NextGen CMS</h1>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">Election Operations & Field Command</p>
           </div>
 
           {/* Google OAuth Button */}
@@ -206,10 +205,10 @@ export default function Login() {
             type="button"
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700/80 rounded-xl text-xs font-bold transition-all shadow-xs active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2.5 py-2 px-4 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/80 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700/80 rounded-lg text-xs font-semibold transition-all shadow-2xs active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           >
             {/* Google Brand Colored SVG */}
-            <svg width="17" height="17" viewBox="0 0 24 24" className="shrink-0">
+            <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
               <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
               <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
@@ -234,7 +233,7 @@ export default function Login() {
                 initial={{ opacity: 0, y: -6, height: 0 }}
                 animate={{ opacity: 1, y: 0, height: 'auto' }}
                 exit={{ opacity: 0, y: -6, height: 0 }}
-                className="p-3 bg-red-500/10 border border-red-500/25 rounded-xl text-red-600 dark:text-red-400 text-xs font-medium flex items-start justify-between gap-2"
+                className="p-3 bg-red-500/10 border border-red-500/25 rounded-lg text-red-600 dark:text-red-400 text-xs font-medium flex items-start justify-between gap-2"
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <AlertCircle size={15} className="shrink-0 mt-0.5 text-red-500" />
@@ -257,7 +256,7 @@ export default function Login() {
                 initial={{ opacity: 0, y: -6, height: 0 }}
                 animate={{ opacity: 1, y: 0, height: 'auto' }}
                 exit={{ opacity: 0, y: -6, height: 0 }}
-                className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-xl text-emerald-600 dark:text-emerald-400 text-xs font-medium flex items-start justify-between gap-2"
+                className="p-3 bg-emerald-500/10 border border-emerald-500/25 rounded-lg text-emerald-600 dark:text-emerald-400 text-xs font-medium flex items-start justify-between gap-2"
               >
                 <div className="flex items-start gap-2 min-w-0">
                   <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-emerald-500" />
@@ -276,21 +275,21 @@ export default function Login() {
           </AnimatePresence>
 
           {/* Form */}
-          <form onSubmit={handleLogin} className="space-y-3.5">
+          <form onSubmit={handleLogin} className="space-y-3">
             
             {/* Email Input */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider block ml-0.5">
                 Email Address
               </label>
               <div className="relative flex items-center">
-                <Mail size={15} className="absolute left-3.5 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
+                <Mail size={15} className="absolute left-3 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="webapp-input w-full pl-10 pr-3.5 py-2.5 text-xs rounded-xl"
+                  className="webapp-input w-full pl-9 pr-3 py-2 text-xs rounded-lg"
                   placeholder="name@organization.com"
                   autoComplete="email"
                 />
@@ -298,38 +297,38 @@ export default function Login() {
             </div>
 
             {/* Password Input */}
-            <div className="space-y-1.5">
+            <div className="space-y-1">
               <div className="flex items-center justify-between ml-0.5">
                 <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 uppercase tracking-wider">
                   Password
                 </label>
                 <Link 
                   to="/forgot-password" 
-                  className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline uppercase tracking-wider"
+                  className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline uppercase tracking-wider"
                 >
                   Forgot?
                 </Link>
               </div>
               <div className="relative flex items-center">
-                <Lock size={15} className="absolute left-3.5 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
+                <Lock size={15} className="absolute left-3 text-zinc-400 dark:text-zinc-500 pointer-events-none" />
                 <input
                   type={showPassword ? "text" : "password"}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="webapp-input w-full pl-10 pr-10 py-2.5 text-xs rounded-xl font-medium tracking-normal"
+                  className="webapp-input w-full pl-9 pr-9 py-2 text-xs rounded-lg font-medium tracking-normal"
                   placeholder="••••••••••••"
                   autoComplete="current-password"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors rounded-lg cursor-pointer"
+                  className="absolute right-2.5 p-1 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors rounded cursor-pointer"
                   title={showPassword ? "Hide password" : "Show password"}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   tabIndex={-1}
                 >
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
             </div>
@@ -341,7 +340,7 @@ export default function Login() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-3.5 h-3.5 rounded text-indigo-600 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-800"
+                  className="w-3.5 h-3.5 rounded text-blue-600 focus:ring-blue-500 dark:border-zinc-700 dark:bg-zinc-800"
                 />
                 <span className="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Keep me signed in</span>
               </label>
@@ -351,17 +350,17 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-sm hover:shadow active:scale-[0.99] transition-all disabled:opacity-50 mt-1 cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2 px-4 bg-zinc-900 hover:bg-zinc-800 dark:bg-white dark:hover:bg-zinc-100 text-white dark:text-zinc-950 font-bold text-xs rounded-lg shadow-xs hover:shadow-sm active:scale-[0.99] transition-all disabled:opacity-50 mt-1 cursor-pointer"
             >
               {loading ? (
                 <>
-                  <Loader2 className="animate-spin" size={15} />
-                  <span>Verifying credentials...</span>
+                  <Loader2 className="animate-spin" size={14} />
+                  <span>Verifying credentials…</span>
                 </>
               ) : (
                 <>
                   <span>Sign In</span>
-                  <ArrowRight size={14} />
+                  <ArrowRight size={13} />
                 </>
               )}
             </button>

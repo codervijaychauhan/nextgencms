@@ -321,7 +321,7 @@ export const BroadcastFeedView: React.FC = () => {
                       data-row-index={index + 1}
                       data-phone={voter.phone}
                       data-name={voter.name}
-                      className="hover:bg-zinc-800/40 transition-colors"
+                      className="hover:bg-zinc-800/75 transition-colors duration-150"
                     >
                       <td className="py-2.5 px-4 font-mono text-zinc-600 text-[11px]">
                         {index + 1}

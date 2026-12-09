@@ -131,6 +131,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const data = await api.get<UserProfile>('/api/auth/me');
         if (data && !data.disabled) {
           applyProfile(data, data.email);
+          const syntheticUser = {
+            uid: data.uid || data.id || '',
+            email: data.email || '',
+            displayName: data.name || data.username || data.email?.split('@')[0] || 'User',
+            getIdToken: async () => localStorage.getItem('nextgen_local_token') || '',
+          } as unknown as User;
+          setUser(syntheticUser);
           return true;
         }
       } catch (err) {
@@ -182,6 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setProfile(null);
     setIsAdmin(false);
+    setIsSuperAdmin(false);
     setIsManager(false);
     setIsStaff(false);
   };

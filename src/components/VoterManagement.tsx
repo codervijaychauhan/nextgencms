@@ -1420,6 +1420,7 @@ function parseIdArray(...inputs: any[]): string[] {
         p.name === sentimentFavoredPartyId ||
         p.id === selectedPartyValue
       );
+      const mappedScore = sentimentStatus === 'Support' ? 5 : (sentimentStatus === 'Oppose' ? 1 : (sentimentStatus === 'Other Party' ? 2 : 3));
       const voterData = {
         ...formData,
         state_id: formData.stateId || null,
@@ -1431,7 +1432,7 @@ function parseIdArray(...inputs: any[]): string[] {
         booth_id: formData.boothId || null,
         adminId: targetAdmin,
         isKaryakarta: activeFormTab === 'political_sentiment' ? sentimentIsKaryakarta : formData.isKaryakarta,
-        sentimentScore: sentimentStrength,
+        sentimentScore: mappedScore,
         sentiment: sentimentStatus,
         favoredPartyId: sentimentFavoredPartyId,
         favoredPartyName: selectedPartyObj?.name || '',
@@ -1481,8 +1482,8 @@ function parseIdArray(...inputs: any[]): string[] {
             constituencyName: assignedConstituency?.name || '',
             constituency_name: assignedConstituency?.name || '',
             sentiment: sentimentStatus,
-            sentimentScore: sentimentStrength,
-            sentiment_score: sentimentStrength,
+            sentimentScore: mappedScore,
+            sentiment_score: mappedScore,
             favoredPartyId: sentimentFavoredPartyId,
             favored_party_id: sentimentFavoredPartyId,
             favoredPartyName: selectedPartyObj?.name || '',
@@ -1521,7 +1522,7 @@ function parseIdArray(...inputs: any[]): string[] {
               constituencyId: formData.constituencyId || '',
               constituencyName: assignedConstituency?.name || '',
               sentiment: sentimentStatus,
-              sentimentScore: sentimentStrength,
+              sentimentScore: mappedScore,
               favoredPartyId: sentimentFavoredPartyId,
               favoredPartyName: selectedPartyObj?.name || '',
               partyColor: selectedPartyObj?.color || '#3b82f6',
@@ -3718,7 +3719,7 @@ function parseIdArray(...inputs: any[]): string[] {
                 </tr>
               ) : (
                 paginatedVoters.map((v, index) => (
-                  <tr key={v.id} className="group hover:bg-zinc-50/60 dark:hover:bg-zinc-900/40 transition-colors">
+                  <tr key={v.id} className="group row-hover">
                     {voterColumnManager.visibleColumns.map(col => {
                       switch (col.id) {
                         case 'slNo':
@@ -5126,27 +5127,6 @@ function parseIdArray(...inputs: any[]): string[] {
                                       </span>
                                     </div>
                                   </div>
-
-                                  <div>
-                                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 block">Sentiment Strength Rating</span>
-                                    <div className="flex items-center gap-1.5 mt-1">
-                                      {[1, 2, 3, 4, 5].map(st => (
-                                        <div 
-                                          key={st}
-                                          className={`w-6 h-6 rounded-lg text-[11px] font-black flex items-center justify-center ${
-                                            st <= sentimentStrength 
-                                              ? 'bg-amber-500 text-white shadow-xs' 
-                                              : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-400'
-                                          }`}
-                                        >
-                                          ★
-                                        </div>
-                                      ))}
-                                      <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 ml-1">
-                                        ({sentimentStrength}/5)
-                                      </span>
-                                    </div>
-                                  </div>
                                 </div>
 
                                 {/* Favored Political Party */}
@@ -5222,9 +5202,10 @@ function parseIdArray(...inputs: any[]): string[] {
                                           <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
                                             a.sentiment === 'Support' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' :
                                             a.sentiment === 'Oppose' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400' :
+                                            a.sentiment === 'Other Party' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400' :
                                             'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                                           }`}>
-                                            {a.sentiment || 'Neutral'} ({a.sentiment_score || 3}★)
+                                            {a.sentiment || 'Neutral'}
                                           </span>
                                         </div>
                                         {a.notes && (
@@ -5342,7 +5323,7 @@ function parseIdArray(...inputs: any[]): string[] {
                                       </thead>
                                       <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800 font-medium">
                                         {voterBenefits.map((b, idx) => (
-                                          <tr key={b.id || idx} className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40">
+                                          <tr key={b.id || idx} className="row-hover">
                                             <td className="py-3 px-4 font-bold text-zinc-900 dark:text-white">
                                               {b.benefitName || b.benefit_name}
                                               {b.notes && (
@@ -5778,9 +5759,10 @@ function parseIdArray(...inputs: any[]): string[] {
                                   <span className={`px-2 py-0.5 rounded text-[9px] font-black uppercase ${
                                     a.sentiment === 'Support' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' :
                                     a.sentiment === 'Oppose' ? 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-400' :
+                                    a.sentiment === 'Other Party' ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400' :
                                     'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'
                                   }`}>
-                                    {a.sentiment || 'Neutral'} ({a.sentiment_score || 3}★)
+                                    {a.sentiment || 'Neutral'}
                                   </span>
                                 </div>
                                 <div className="text-[11px] text-zinc-600 dark:text-zinc-400 grid grid-cols-2 gap-1 font-medium">
@@ -6322,37 +6304,6 @@ function parseIdArray(...inputs: any[]): string[] {
                                 </option>
                               )}
                             </select>
-                          </div>
-
-                          {/* Sentiment Strength (1-5) */}
-                          <div className="space-y-2">
-                            <label className="text-[10px] font-black uppercase text-zinc-500 dark:text-zinc-400 tracking-wider block">Sentiment Strength / Intensity (1 - 5)</label>
-                            <div className="flex flex-wrap items-center gap-2">
-                              {[1, 2, 3, 4, 5].map(rating => {
-                                const isSelected = sentimentStrength === rating;
-                                return (
-                                  <button
-                                    key={rating}
-                                    type="button"
-                                    onClick={() => setSentimentStrength(rating)}
-                                    className={`w-10 h-10 rounded-xl border text-sm font-black flex items-center justify-center transition-all cursor-pointer ${
-                                      isSelected
-                                        ? 'border-amber-500 bg-amber-500 text-white font-black shadow-md'
-                                        : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
-                                    }`}
-                                  >
-                                    {rating}
-                                  </button>
-                                );
-                              })}
-                              <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400 ml-1.5">
-                                {sentimentStrength === 1 && '1 - Highly Volatile / Very Weak'}
-                                {sentimentStrength === 2 && '2 - Weak / Soft support'}
-                                {sentimentStrength === 3 && '3 - Moderate / Uncertain'}
-                                {sentimentStrength === 4 && '4 - Strong / Aligned'}
-                                {sentimentStrength === 5 && '5 - Very Strong / Committed'}
-                              </span>
-                            </div>
                           </div>
 
                           {/* Mark as Karyakarta Toggle */}

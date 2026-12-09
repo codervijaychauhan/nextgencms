@@ -346,10 +346,11 @@ export default function BoothAgentManagement() {
         id: docId,
         adminId: user.uid,
         boothId: String(activeBoothForAssignment.id),
-        boothNumber: activeBoothForAssignment.boothNumber,
-        boothName: activeBoothForAssignment.name,
+        boothNumber: String(activeBoothForAssignment.boothNumber || ''),
+        boothName: activeBoothForAssignment.name || '',
+        agentVolunteerId: String(volunteer.id),
         agentVolunteerDocId: String(volunteer.id),
-        agentName: volunteer.name,
+        agentName: volunteer.name || '',
         agentAadhar: volunteer.aadharNumber || '',
         agentMobile: volunteer.mobile || '',
         designation: designation.trim() || 'Booth President'
@@ -371,9 +372,9 @@ export default function BoothAgentManagement() {
       setActiveBoothForAssignment(null);
       fetchData();
       setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setError('Failed to assign booth Karyakarta.');
+      setError(err?.message || 'Failed to assign booth Karyakarta.');
     } finally {
       setSubmitting(false);
     }
@@ -698,7 +699,7 @@ export default function BoothAgentManagement() {
                     const isExpanded = !!expandedBooths[b.id];
                     return (
                       <React.Fragment key={b.id}>
-                        <tr className={`hover:bg-zinc-50/50 dark:hover:bg-zinc-900/30 transition-all text-xs ${isExpanded ? 'bg-zinc-50/40 dark:bg-zinc-900/20' : ''}`}>
+                        <tr className={`row-hover text-xs ${isExpanded ? 'bg-zinc-50/40 dark:bg-zinc-900/20' : ''}`}>
                           <td className="px-4 py-2 font-bold text-zinc-400">
                             <div className="flex items-center gap-1.5">
                               <button
@@ -825,7 +826,7 @@ export default function BoothAgentManagement() {
                                           const fullVol = volunteers.find(v => v.id === asg.agentVolunteerDocId);
                                           const voterCard = fullVol?.voterId || asg.agentAadhar;
                                           return (
-                                            <tr key={asg.id} className="hover:bg-zinc-50/45 dark:hover:bg-zinc-900/10 transition-colors">
+                                            <tr key={asg.id} className="row-hover">
                                               <td className="px-3 py-2 font-bold text-zinc-400">{sIdx + 1}</td>
                                               <td className="px-3 py-2">
                                                 <div className="flex items-center gap-2">
@@ -1109,7 +1110,7 @@ export default function BoothAgentManagement() {
                               const fullVol = volunteers.find(v => v.id === asg.agentVolunteerDocId);
                               const voterCard = fullVol?.voterId || asg.agentAadhar;
                               return (
-                                <tr key={asg.id} className="hover:bg-zinc-50/30 dark:hover:bg-zinc-900/20 transition-all text-xs">
+                                <tr key={asg.id} className="row-hover text-xs">
                                   <td className="px-3 py-2 font-bold text-zinc-450">{idx + 1}</td>
                                   <td className="px-3 py-2">
                                     <div className="flex items-center gap-2">
@@ -1821,7 +1822,7 @@ export default function BoothAgentManagement() {
                         </thead>
                         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
                           {filtered.map((v, idx) => (
-                            <tr key={v.id || v.voterId || idx} className="hover:bg-zinc-50/60 dark:hover:bg-zinc-900/40 transition-colors">
+                            <tr key={v.id || v.voterId || idx} className="row-hover">
                               <td className="px-3 py-2.5 font-bold text-zinc-400">{idx + 1}</td>
                               <td className="px-3 py-2.5">
                                 <span className="font-mono font-bold text-blue-600 dark:text-blue-400 text-xs">

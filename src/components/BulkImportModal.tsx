@@ -1118,7 +1118,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                         </thead>
                         <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800 font-mono">
                           {SCHEMA_COLUMNS.map((col, idx) => (
-                            <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                            <tr key={idx} className="row-hover">
                               <td className="p-1.5 font-bold text-blue-600 dark:text-blue-400">{col.field}</td>
                               <td className="p-1.5 text-zinc-500 text-[10px]">{col.type}</td>
                               <td className="p-1.5">
@@ -1503,7 +1503,7 @@ export const BulkImportModal: React.FC<BulkImportModalProps> = ({
                     </thead>
                     <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80 text-[11px]">
                       {previewRows.map((voter, idx) => (
-                        <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40">
+                        <tr key={idx} className="row-hover">
                           <td className="py-1.5 px-3 font-bold text-zinc-900 dark:text-white">
                             {voter.name}
                           </td>

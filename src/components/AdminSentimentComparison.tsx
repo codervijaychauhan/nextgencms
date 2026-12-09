@@ -463,7 +463,6 @@ export const AdminSentimentComparison: React.FC = () => {
       'Booth',
       'Consensus Status',
       ...selectedAdminsList.map(a => `${a.name} (${a.role}) Sentiment`),
-      ...selectedAdminsList.map(a => `${a.name} Score`),
       ...selectedAdminsList.map(a => `${a.name} Notes`)
     ];
 
@@ -479,7 +478,6 @@ export const AdminSentimentComparison: React.FC = () => {
         `"${row.boothName || row.boothNumber}"`,
         `"${statusStr}"`,
         ...selectedAdminsList.map(a => `"${row.adminAssessments[a.id]?.sentiment || 'Not Assessed'}"`),
-        ...selectedAdminsList.map(a => row.adminAssessments[a.id]?.sentiment_score ?? 'N/A'),
         ...selectedAdminsList.map(a => `"${(row.adminAssessments[a.id]?.notes || '').replace(/"/g, '""')}"`)
       ];
     });
@@ -519,12 +517,9 @@ export const AdminSentimentComparison: React.FC = () => {
     }
 
     return (
-      <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${col}`}>
+      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border ${col}`}>
         <span className={`w-1.5 h-1.5 rounded-full ${dot}`} />
         <span>{sentiment}</span>
-        {score !== undefined && score !== null && (
-          <span className="text-[9px] opacity-75 font-mono ml-0.5">★{score}</span>
-        )}
       </span>
     );
   };
@@ -739,12 +734,12 @@ export const AdminSentimentComparison: React.FC = () => {
                   </span>
                 </div>
 
-                {/* Score & Karyakarta stats */}
+                {/* Support & Karyakarta stats */}
                 <div className="grid grid-cols-2 gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/60">
                   <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/50">
-                    <span className="text-[9px] font-black uppercase text-zinc-400 block">Avg Rating</span>
-                    <span className="text-sm font-black text-amber-500 flex items-center gap-1 mt-0.5">
-                      ★ {stat.avgScore} <span className="text-[10px] text-zinc-400 font-normal">/ 5.0</span>
+                    <span className="text-[9px] font-black uppercase text-zinc-400 block">Support Rate</span>
+                    <span className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                      {stat.supportPct}% <span className="text-[10px] text-zinc-400 font-normal">({stat.support})</span>
                     </span>
                   </div>
                   <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/50">
@@ -938,7 +933,7 @@ export const AdminSentimentComparison: React.FC = () => {
                   return (
                     <tr 
                       key={row.voterKey} 
-                      className={`hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-all ${
+                      className={`row-hover ${
                         row.hasConflict ? 'bg-amber-500/[0.03] dark:bg-amber-500/[0.02]' : ''
                       }`}
                     >
@@ -1179,12 +1174,6 @@ export const AdminSentimentComparison: React.FC = () => {
                         </div>
 
                         <div className="space-y-2 text-xs">
-                          {/* Rating */}
-                          <div className="flex justify-between items-center text-zinc-600 dark:text-zinc-300">
-                            <span className="text-zinc-400 text-[11px] font-bold">Strength Score</span>
-                            <span className="font-extrabold text-amber-500">★ {ass.sentiment_score || 3} / 5</span>
-                          </div>
-
                           {/* Karyakarta */}
                           <div className="flex justify-between items-center text-zinc-600 dark:text-zinc-300">
                             <span className="text-zinc-400 text-[11px] font-bold">Karyakarta Status</span>

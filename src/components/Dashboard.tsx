@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../AuthProvider';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import { 
   Shield, 
-  Smartphone, 
   Users, 
-  Target, 
   Flag, 
   ClipboardList, 
   MessageSquare, 
-  CheckCircle, 
   Loader2,
   Building2,
   Gift,
@@ -20,17 +17,13 @@ import {
   UserCog,
   Database,
   ArrowRight,
-  ExternalLink,
-  MapPin,
   BarChart3,
-  Sparkles,
-  Calendar,
-  Check,
-  Network,
-  ChevronDown,
-  ChevronRight,
-  UserCheck,
-  IdCard
+  ShieldCheck,
+  Activity,
+  Plus,
+  Radio,
+  CheckCircle2,
+  FileSpreadsheet
 } from 'lucide-react';
 import { api } from '../lib/api';
 
@@ -59,7 +52,9 @@ interface Sentiment {
   voterName: string;
   favoredPartyId?: string;
   favoredPartyName: string;
-  sentimentScore: number;
+  sentimentScore?: number;
+  sentiment?: 'Support' | 'Neutral' | 'Oppose' | 'Other Party';
+  sentimentStatus?: 'Support' | 'Neutral' | 'Oppose' | 'Other Party';
   electionYear: number;
   createdAt?: any;
   surveyId?: string;
@@ -478,6 +473,17 @@ export default function Dashboard() {
     userIdentifiers.includes(String(s.recordedBy || '').toLowerCase())
   ).length;
 
+  const favorableSentiments = relevantSentiments.filter(s => s.sentiment === 'Support' || s.sentimentStatus === 'Support' || (!s.sentiment && !s.sentimentStatus && Number(s.sentimentScore) >= 4)).length;
+  const neutralSentiments = relevantSentiments.filter(s => s.sentiment === 'Neutral' || s.sentimentStatus === 'Neutral' || (!s.sentiment && !s.sentimentStatus && Number(s.sentimentScore) === 3)).length;
+  const opposedSentiments = relevantSentiments.filter(s => s.sentiment === 'Oppose' || s.sentimentStatus === 'Oppose' || (!s.sentiment && !s.sentimentStatus && Number(s.sentimentScore) > 0 && Number(s.sentimentScore) <= 2)).length;
+  const sentimentSampleTotal = relevantSentiments.length;
+  const favorablePct = sentimentSampleTotal > 0 ? Math.round((favorableSentiments / sentimentSampleTotal) * 100) : 0;
+  const neutralPct = sentimentSampleTotal > 0 ? Math.round((neutralSentiments / sentimentSampleTotal) * 100) : 0;
+  const opposedPct = sentimentSampleTotal > 0 ? Math.round((opposedSentiments / sentimentSampleTotal) * 100) : 0;
+
+  const activeVolunteers = volunteersList.filter(v => v.status === 'Active').length;
+  const assignedVolunteers = volunteersList.filter(v => v.assignedBoothId).length;
+
   const totalBenefitsDisbursed = benefitsList.reduce((acc, b) => acc + (Number(b.amount) || 0), 0);
   const uniqueBeneficiariesCount = new Set(benefitsList.map(b => (b.voterId || b.voterName || '').trim()).filter(Boolean)).size;
   const uniqueSchemesCount = new Set(benefitsList.map(b => (b.benefitName || '').trim()).filter(Boolean)).size;
@@ -493,17 +499,55 @@ export default function Dashboard() {
 
   const hasAssignedPermissions = isSuper || accessibleModuleIds.length > 0;
 
+  // Domain groupings
+  const hasGroundOps = canAccess('voters') || canAccess('volunteers') || canAccess('mandals') || canAccess('booths');
+  const hasOutreachFinance = canAccess('whatsapp') || canAccess('benefits') || canAccess('finance');
+  const hasStrategyAdmin = canAccess('surveys') || canAccess('predictions') || canAccess('survey_campaigns') || canAccess('demographics') || canAccess('elections') || canAccess('users');
+
   return (
     <div className="space-y-6 w-full">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
-        <div className="space-y-0.5">
-          <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white tracking-tight">
-            Dashboard
-          </h1>
+      {/* Executive Command Header */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-800">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-black text-zinc-900 dark:text-white tracking-tight">
+              Command Center
+            </h1>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              Live Operations
+            </span>
+          </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {isSuper ? 'System overview and module metrics.' : 'Election management workspace.'}
+            {isSuper 
+              ? 'Campaign headquarters: ground cadre deployment, voter roll telemetry, and strategy intelligence.' 
+              : 'Constituency operations workspace and real-time field reporting.'}
           </p>
+        </div>
+
+        {/* Quick Action Bar */}
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+          {canAccess('voters') && (
+            <Link
+              to="/voters"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-900 text-white dark:bg-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-zinc-100 transition-all shadow-xs"
+            >
+              <Plus size={13} strokeWidth={2.5} />
+              <span>Register Voter</span>
+            </Link>
+          )}
+          {canAccess('surveys') && (
+            <Link
+              to="/surveys"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 transition-all shadow-2xs"
+            >
+              <Activity size={13} className="text-blue-500" />
+              <span>Record Survey</span>
+            </Link>
+          )}
         </div>
       </div>
 
@@ -512,546 +556,741 @@ export default function Dashboard() {
         <motion.div 
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
-          className="p-6 bg-white dark:bg-zinc-900 border border-amber-500/30 rounded-2xl space-y-3 shadow-sm"
+          className="p-6 bg-white dark:bg-[#111113] border border-amber-500/30 rounded-xl space-y-3 shadow-xs"
         >
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
               <Shield size={18} />
             </div>
             <div>
               <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Module Authorization Pending</h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                No active modules assigned yet. Please contact the administrator to grant access to your designated areas.
+                No active modules have been assigned to your profile yet. Please contact the campaign administrator to assign your operational constituency and role permissions.
               </p>
             </div>
           </div>
         </motion.div>
       ) : loadingData ? (
-        <div className="p-12 text-center space-y-2 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl">
+        <div className="p-12 text-center space-y-2 bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-xs">
           <Loader2 className="w-6 h-6 text-blue-500 animate-spin mx-auto" />
-          <p className="text-xs font-semibold text-zinc-400">Loading modules...</p>
+          <p className="text-xs font-medium text-zinc-400">Loading campaign telemetry…</p>
         </div>
       ) : (
-        <div className="space-y-5">
-          {/* Clean Module Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          
-          {/* 1. Voters */}
-          {canAccess('voters') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                    <Users size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Voters</h3>
-                    <p className="text-[10px] text-zinc-400">Voter database</p>
-                  </div>
+        <div className="space-y-6">
+          {/* Executive KPI Metric Strip */}
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {/* KPI 1: Electorate */}
+            <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 shadow-xs flex flex-col justify-between row-hover hover:border-zinc-300 dark:hover:border-zinc-700">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Electorate</span>
+                <Users size={14} className="text-zinc-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                  {totalVoters.toLocaleString()}
                 </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-zinc-900 dark:text-white">{totalVoters}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Total</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>M: <strong className="text-zinc-700 dark:text-zinc-300">{maleVoters}</strong></span>
-                    <span>F: <strong className="text-zinc-700 dark:text-zinc-300">{femaleVoters}</strong></span>
-                    <span>Mobile: <strong className="text-blue-600 dark:text-blue-400">{mobilePct}%</strong></span>
-                  </div>
+                <div className="mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5 flex-wrap">
+                  <span>M: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{maleVoters.toLocaleString()}</strong></span>
+                  <span>·</span>
+                  <span>F: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{femaleVoters.toLocaleString()}</strong></span>
+                  <span>·</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-medium">{mobilePct}% Mobile</span>
                 </div>
               </div>
+            </div>
 
-              <Link
-                to="/voters"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-blue-600 dark:text-blue-400 group-hover:text-blue-700 dark:group-hover:text-blue-300"
-              >
-                <span>Open Voters</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 2. Karyakartas */}
-          {canAccess('volunteers') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                    <Users size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Karyakartas</h3>
-                    <p className="text-[10px] text-zinc-400">Field workforce</p>
-                  </div>
+            {/* KPI 2: Ground Cadre */}
+            <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 shadow-xs flex flex-col justify-between row-hover hover:border-zinc-300 dark:hover:border-zinc-700">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Karyakartas</span>
+                <ShieldCheck size={14} className="text-zinc-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                  {volunteersList.length.toLocaleString()}
                 </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{volunteersList.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Volunteers</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>Active: <strong className="text-zinc-700 dark:text-zinc-300">{volunteersList.filter(v => v.status === 'Active').length}</strong></span>
-                    <span>Assigned: <strong className="text-zinc-700 dark:text-zinc-300">{volunteersList.filter(v => v.assignedBoothId).length}</strong></span>
-                  </div>
+                <div className="mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5 flex-wrap">
+                  <span>Active: <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{activeVolunteers}</strong></span>
+                  <span>·</span>
+                  <span>Booths: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{assignedVolunteers}</strong></span>
                 </div>
               </div>
+            </div>
 
-              <Link
-                to="/admin/volunteers"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400 group-hover:text-emerald-700 dark:group-hover:text-emerald-300"
-              >
-                <span>View Karyakartas</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 3. Mandals */}
-          {canAccess('mandals') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-600 dark:text-teal-400">
-                    <Layers size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Mandals</h3>
-                    <p className="text-[10px] text-zinc-400">Sub-district units</p>
-                  </div>
+            {/* KPI 3: Polling Booths */}
+            <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 shadow-xs flex flex-col justify-between row-hover hover:border-zinc-300 dark:hover:border-zinc-700">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Polling Booths</span>
+                <Building2 size={14} className="text-zinc-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                  {boothsList.length.toLocaleString()}
                 </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-teal-600 dark:text-teal-400">{mandalsList.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Configured</span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800 truncate">
-                    Council and committee coverage
-                  </div>
+                <div className="mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5 flex-wrap">
+                  <span>Mandals: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{mandalsList.length}</strong></span>
+                  <span>·</span>
+                  <span className="text-zinc-600 dark:text-zinc-400">100% Station Map</span>
                 </div>
               </div>
+            </div>
 
-              <Link
-                to="/admin/mandals"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-teal-600 dark:text-teal-400 group-hover:text-teal-700 dark:group-hover:text-teal-300"
-              >
-                <span>Manage Mandals</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 4. Booths */}
-          {canAccess('booths') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
-                    <Building2 size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Booths</h3>
-                    <p className="text-[10px] text-zinc-400">Polling stations</p>
-                  </div>
+            {/* KPI 4: Voter Sentiments */}
+            <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 shadow-xs flex flex-col justify-between row-hover hover:border-zinc-300 dark:hover:border-zinc-700">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Surveys Logged</span>
+                <BarChart3 size={14} className="text-zinc-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums">
+                  {relevantSentiments.length.toLocaleString()}
                 </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-amber-600 dark:text-amber-400">{boothsList.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Booths</span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800 truncate">
-                    Polling station agent assignments
-                  </div>
+                <div className="mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{favorablePct}% Favorable</span>
+                  <span>·</span>
+                  <span>By You: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{userSentimentsCount}</strong></span>
                 </div>
               </div>
+            </div>
 
-              <Link
-                to="/admin/booths"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-amber-600 dark:text-amber-400 group-hover:text-amber-700 dark:group-hover:text-amber-300"
-              >
-                <span>Manage Booths</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 5. Benefits */}
-          {canAccess('benefits') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-600 dark:text-pink-400">
-                    <Gift size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Benefits</h3>
-                    <p className="text-[10px] text-zinc-400">Welfare & aid</p>
-                  </div>
+            {/* KPI 5: Welfare & Aid Disbursed */}
+            <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 shadow-xs flex flex-col justify-between col-span-2 md:col-span-1 row-hover hover:border-zinc-300 dark:hover:border-zinc-700">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold text-zinc-400 uppercase tracking-wider">Welfare & Aid</span>
+                <Wallet size={14} className="text-zinc-400" />
+              </div>
+              <div className="mt-2">
+                <div className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white tabular-nums truncate">
+                  ₹{totalBenefitsDisbursed.toLocaleString('en-IN')}
                 </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-pink-600 dark:text-pink-400">₹{totalBenefitsDisbursed.toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">{benefitsList.length} {benefitsList.length === 1 ? 'Record' : 'Records'}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>Beneficiaries: <strong className="text-zinc-700 dark:text-zinc-300">{uniqueBeneficiariesCount}</strong></span>
-                    <span>Schemes: <strong className="text-zinc-700 dark:text-zinc-300">{uniqueSchemesCount}</strong></span>
-                  </div>
+                <div className="mt-1 text-[11px] text-zinc-500 flex items-center gap-1.5 flex-wrap">
+                  <span>Beneficiaries: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{uniqueBeneficiariesCount}</strong></span>
+                  <span>·</span>
+                  <span>Schemes: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{uniqueSchemesCount}</strong></span>
                 </div>
               </div>
-
-              <Link
-                to="/admin/benefits"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-pink-600 dark:text-pink-400 group-hover:text-pink-700 dark:group-hover:text-pink-300"
-              >
-                <span>Track Benefits</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 6. Finance */}
-          {canAccess('finance') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-600 dark:text-cyan-400">
-                    <Wallet size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Finance</h3>
-                    <p className="text-[10px] text-zinc-400">Budget & expenses</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-cyan-600 dark:text-cyan-400">₹{totalBudgetDisbursed.toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Budget</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>Budgets: <strong className="text-zinc-700 dark:text-zinc-300">{budgetsList.length}</strong></span>
-                    <span>Status: <strong className="text-emerald-600 dark:text-emerald-400">Active</strong></span>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/finance"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-cyan-600 dark:text-cyan-400 group-hover:text-cyan-700 dark:group-hover:text-cyan-300"
-              >
-                <span>Open Finance</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 7. Broadcasts */}
-          {canAccess('whatsapp') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-green-500/10 border border-green-500/20 flex items-center justify-center text-green-600 dark:text-green-400">
-                    <MessageSquare size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Broadcasts</h3>
-                    <p className="text-[10px] text-zinc-400">Messaging campaigns</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-green-600 dark:text-green-400">{whatsappBroadcasts.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Campaigns</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>Delivered:</span>
-                    <strong className="text-zinc-700 dark:text-zinc-300">{totalBroadcastsSent}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/whatsapp"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-green-600 dark:text-green-400 group-hover:text-green-700 dark:group-hover:text-green-300"
-              >
-                <span>Open Broadcasts</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 8. Surveys */}
-          {canAccess('surveys') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-600 dark:text-purple-400">
-                    <BarChart3 size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Surveys</h3>
-                    <p className="text-[10px] text-zinc-400">Field responses</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-purple-600 dark:text-purple-400">{assignedSurveys.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Assigned</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>Logged: <strong className="text-zinc-700 dark:text-zinc-300">{userSentimentsCount}</strong></span>
-                    <span>Total: <strong className="text-zinc-700 dark:text-zinc-300">{relevantSentiments.length}</strong></span>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/surveys"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-purple-600 dark:text-purple-400 group-hover:text-purple-700 dark:group-hover:text-purple-300"
-              >
-                <span>Record Survey</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 9. Analytics */}
-          {canAccess('predictions') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                    <TrendingUp size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Analytics</h3>
-                    <p className="text-[10px] text-zinc-400">Forecasts & trends</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-indigo-600 dark:text-indigo-400">Active</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Models</span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800 truncate">
-                    Turnout & sentiment projections
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/analytics"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400 group-hover:text-indigo-700 dark:group-hover:text-indigo-300"
-              >
-                <span>View Analytics</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 10. Users */}
-          {canAccess('users') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600 dark:text-rose-400">
-                    <UserCog size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Users</h3>
-                    <p className="text-[10px] text-zinc-400">Access control</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-rose-600 dark:text-rose-400">{usersList.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Users</span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800 truncate">
-                    Roles and module rights
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/users"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-rose-600 dark:text-rose-400 group-hover:text-rose-700 dark:group-hover:text-rose-300"
-              >
-                <span>Manage Users</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 11. Campaigns */}
-          {canAccess('survey_campaigns') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-violet-500/10 border border-violet-500/20 flex items-center justify-center text-violet-600 dark:text-violet-400">
-                    <ClipboardList size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Campaigns</h3>
-                    <p className="text-[10px] text-zinc-400">Survey management</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-violet-600 dark:text-violet-400">{allSurveysCount}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Campaigns</span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800 truncate">
-                    Templates & staff assignment
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/surveys"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-violet-600 dark:text-violet-400 group-hover:text-violet-700 dark:group-hover:text-violet-300"
-              >
-                <span>Manage Campaigns</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 12. Demographics */}
-          {canAccess('demographics') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-600 dark:text-orange-400">
-                    <Flag size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Demographics</h3>
-                    <p className="text-[10px] text-zinc-400">Territories & booths</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-orange-600 dark:text-orange-400">{boothsList.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Registered Booths</span>
-                  </div>
-                  <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800 truncate">
-                    State, district & booth mapping
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/demographics"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-orange-600 dark:text-orange-400 group-hover:text-orange-700 dark:group-hover:text-orange-300"
-              >
-                <span>Demographics</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
-          {/* 13. Elections */}
-          {canAccess('elections') && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-600 dark:text-yellow-400">
-                    <Database size={16} />
-                  </div>
-                  <div>
-                    <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Elections</h3>
-                    <p className="text-[10px] text-zinc-400">Cycles & parties</p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/80 dark:border-zinc-800/80 rounded-lg space-y-1.5">
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-xl font-bold text-yellow-600 dark:text-yellow-400">{electionsList.length}</span>
-                    <span className="text-[10px] text-zinc-500 font-medium">Cycles</span>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/60 dark:border-zinc-800">
-                    <span>Parties:</span>
-                    <strong className="text-zinc-700 dark:text-zinc-300">{partiesList.length}</strong>
-                  </div>
-                </div>
-              </div>
-
-              <Link
-                to="/admin/elections"
-                className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-yellow-600 dark:text-yellow-400 group-hover:text-yellow-700 dark:group-hover:text-yellow-300"
-              >
-                <span>Setup Elections</span>
-                <ArrowRight size={12} className="group-hover:translate-x-0.5 transition-transform" />
-              </Link>
-            </motion.div>
-          )}
-
+            </div>
           </div>
+
+          {/* Voter Sentiment Pulse & Field Readiness Panel */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Left 2 Cols: Sentiment Breakdown */}
+            <div className="lg:col-span-2 bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <Activity size={15} className="text-blue-500" />
+                    Voter Sentiment Pulse
+                  </h2>
+                  <p className="text-[11px] text-zinc-500">
+                    Aggregated sample from {sentimentSampleTotal.toLocaleString()} field survey responses
+                  </p>
+                </div>
+                <span className="text-[11px] font-mono text-zinc-400">
+                  {sentimentSampleTotal > 0 ? `${sentimentSampleTotal} samples` : 'No samples'}
+                </span>
+              </div>
+
+              {sentimentSampleTotal === 0 ? (
+                <div className="py-6 text-center text-xs text-zinc-400 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-lg">
+                  No survey responses recorded yet. Dispatch volunteers to start collecting voter sentiment.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {/* Segmented Progress Bar */}
+                  <div className="h-3 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden flex">
+                    <div 
+                      style={{ width: `${favorablePct}%` }} 
+                      className="bg-emerald-500 transition-all duration-300"
+                      title={`Favorable: ${favorablePct}% (${favorableSentiments})`}
+                    />
+                    <div 
+                      style={{ width: `${neutralPct}%` }} 
+                      className="bg-amber-400 transition-all duration-300"
+                      title={`Neutral / Swing: ${neutralPct}% (${neutralSentiments})`}
+                    />
+                    <div 
+                      style={{ width: `${opposedPct}%` }} 
+                      className="bg-rose-500 transition-all duration-300"
+                      title={`Opposed: ${opposedPct}% (${opposedSentiments})`}
+                    />
+                  </div>
+
+                  {/* Legend Grid */}
+                  <div className="grid grid-cols-3 gap-2 text-xs pt-1">
+                    <div className="flex items-center gap-2 p-1.5 -m-1.5 rounded-lg row-hover">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
+                      <div>
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{favorablePct}%</span>
+                        <span className="text-[10px] text-zinc-500 block">Favorable ({favorableSentiments})</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 p-1.5 -m-1.5 rounded-lg row-hover">
+                      <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
+                      <div>
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{neutralPct}%</span>
+                        <span className="text-[10px] text-zinc-500 block">Neutral / Swing ({neutralSentiments})</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 p-1.5 -m-1.5 rounded-lg row-hover">
+                      <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0" />
+                      <div>
+                        <span className="font-semibold text-zinc-900 dark:text-zinc-100">{opposedPct}%</span>
+                        <span className="text-[10px] text-zinc-500 block">Opposed ({opposedSentiments})</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Right 1 Col: Operations Health Index */}
+            <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs flex flex-col justify-between space-y-3">
+              <div>
+                <h2 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                  <Radio size={15} className="text-emerald-500" />
+                  Field Mobilization Health
+                </h2>
+                <p className="text-[11px] text-zinc-500 mt-0.5">
+                  Deployment density & communications readiness
+                </p>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between text-xs p-2 rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 row-hover hover:border-zinc-300/80 dark:hover:border-zinc-700/80">
+                  <span className="text-zinc-600 dark:text-zinc-400">Cadre Density</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                    {(volunteersList.length / Math.max(1, boothsList.length)).toFixed(1)} workers / booth
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs p-2 rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 row-hover hover:border-zinc-300/80 dark:hover:border-zinc-700/80">
+                  <span className="text-zinc-600 dark:text-zinc-400">Broadcast Delivery</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                    {totalBroadcastsSent.toLocaleString('en-IN')} sent
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between text-xs p-2 rounded-lg bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 row-hover hover:border-zinc-300/80 dark:hover:border-zinc-700/80">
+                  <span className="text-zinc-600 dark:text-zinc-400">Assigned Campaigns</span>
+                  <span className="font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
+                    {assignedSurveys.length} active
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between text-[11px] text-zinc-400">
+                <span>Infrastructure Status</span>
+                <span className="text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                  <CheckCircle2 size={12} />
+                  Operational
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Structured Domain 1: Ground Operations & Field Cadre */}
+          {hasGroundOps && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between pb-1 border-b border-zinc-200/80 dark:border-zinc-800/80">
+                <div>
+                  <h2 className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                    Ground Operations & Field Cadre
+                  </h2>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Voter registry, karyakarta deployment, mandal committees, and polling booths.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {/* 1. Voters */}
+                {canAccess('voters') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Users size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">01</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Voter Registry</h3>
+                        <p className="text-[11px] text-zinc-500">Comprehensive voter database</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{totalVoters.toLocaleString()}</span>
+                          <span className="text-[10px] text-zinc-400">Enrolled</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>M: {maleVoters} · F: {femaleVoters}</span>
+                          <span className="text-blue-600 dark:text-blue-400 font-medium">{mobilePct}% Phone</span>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/voters"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Open Voters</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 2. Karyakartas */}
+                {canAccess('volunteers') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <ShieldCheck size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">02</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Karyakartas & Cadre</h3>
+                        <p className="text-[11px] text-zinc-500">Grassroot field mobilization</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{volunteersList.length.toLocaleString()}</span>
+                          <span className="text-[10px] text-zinc-400">Workers</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>Active: <strong className="text-emerald-600 dark:text-emerald-400 font-mono">{activeVolunteers}</strong></span>
+                          <span>Assigned: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{assignedVolunteers}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/volunteers"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Manage Cadre</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 3. Mandals */}
+                {canAccess('mandals') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Layers size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">03</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Mandal Committees</h3>
+                        <p className="text-[11px] text-zinc-500">Sub-district administrative units</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{mandalsList.length.toLocaleString()}</span>
+                          <span className="text-[10px] text-zinc-400">Units</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60 truncate">
+                          Council and territory coverage
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/mandals"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Manage Mandals</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 4. Booths */}
+                {canAccess('booths') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Building2 size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">04</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Booth Management</h3>
+                        <p className="text-[11px] text-zinc-500">Polling station agents & logistics</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{boothsList.length.toLocaleString()}</span>
+                          <span className="text-[10px] text-zinc-400">Booths</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60 truncate">
+                          Agent assignment & station mapping
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/booths"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Manage Booths</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Structured Domain 2: Voter Outreach, Welfare & Finance */}
+          {hasOutreachFinance && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between pb-1 border-b border-zinc-200/80 dark:border-zinc-800/80">
+                <div>
+                  <h2 className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                    Voter Outreach, Welfare & Finance
+                  </h2>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Direct voter communications, welfare distribution records, and expenditure tracking.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {/* 1. WhatsApp Broadcasts */}
+                {canAccess('whatsapp') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <MessageSquare size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">05</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">WhatsApp Broadcasts</h3>
+                        <p className="text-[11px] text-zinc-500">Automated voter messaging & alerts</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{whatsappBroadcasts.length}</span>
+                          <span className="text-[10px] text-zinc-400">Campaigns</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>Delivered:</span>
+                          <strong className="text-zinc-800 dark:text-zinc-200 font-mono">{totalBroadcastsSent.toLocaleString('en-IN')}</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/whatsapp"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Open Broadcasts</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 2. Benefits & Welfare */}
+                {canAccess('benefits') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Gift size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">06</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Benefits & Welfare</h3>
+                        <p className="text-[11px] text-zinc-500">Government schemes & aid delivery</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums truncate">₹{totalBenefitsDisbursed.toLocaleString('en-IN')}</span>
+                          <span className="text-[10px] text-zinc-400">{benefitsList.length} Records</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>Beneficiaries: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{uniqueBeneficiariesCount}</strong></span>
+                          <span>Schemes: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{uniqueSchemesCount}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/benefits"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Track Benefits</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 3. Finance */}
+                {canAccess('finance') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Wallet size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">07</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Finance & Budget</h3>
+                        <p className="text-[11px] text-zinc-500">Election expenditures & audit</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums truncate">₹{totalBudgetDisbursed.toLocaleString('en-IN')}</span>
+                          <span className="text-[10px] text-zinc-400">Budget</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>Budgets: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{budgetsList.length}</strong></span>
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Allocated</span>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/finance"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Open Finance</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Structured Domain 3: Intelligence, Strategy & Administration */}
+          {hasStrategyAdmin && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between pb-1 border-b border-zinc-200/80 dark:border-zinc-800/80">
+                <div>
+                  <h2 className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
+                    Intelligence, Demographics & Governance
+                  </h2>
+                  <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                    Field surveys, predictive analytics, territory setup, and administrative access control.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {/* 1. Surveys */}
+                {canAccess('surveys') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <BarChart3 size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">08</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Field Surveys</h3>
+                        <p className="text-[11px] text-zinc-500">Record voter responses and sentiment</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{assignedSurveys.length}</span>
+                          <span className="text-[10px] text-zinc-400">Assigned</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>Logged: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{userSentimentsCount}</strong></span>
+                          <span>Total: <strong className="text-zinc-700 dark:text-zinc-300 font-mono">{relevantSentiments.length}</strong></span>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/surveys"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Record Survey</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 2. Analytics */}
+                {canAccess('predictions') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <TrendingUp size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">09</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Predictive Analytics</h3>
+                        <p className="text-[11px] text-zinc-500">Turnout modeling & seat projections</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-emerald-600 dark:text-emerald-400">Active</span>
+                          <span className="text-[10px] text-zinc-400">Models</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60 truncate">
+                          Turnout, swing & sentiment forecasts
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/analytics"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>View Analytics</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 3. Survey Campaigns */}
+                {canAccess('survey_campaigns') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <ClipboardList size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">10</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Survey Campaigns</h3>
+                        <p className="text-[11px] text-zinc-500">Design surveys & cadre assignments</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{allSurveysCount}</span>
+                          <span className="text-[10px] text-zinc-400">Campaigns</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60 truncate">
+                          Templates & surveyor coordination
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/surveys"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Manage Campaigns</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 4. Demographics */}
+                {canAccess('demographics') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Flag size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">11</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Demographics & Territories</h3>
+                        <p className="text-[11px] text-zinc-500">States, districts & constituency boundaries</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{boothsList.length.toLocaleString()}</span>
+                          <span className="text-[10px] text-zinc-400">Booths</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60 truncate">
+                          State, district & booth mapping
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/demographics"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Configure Demographics</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 5. Elections */}
+                {canAccess('elections') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <Database size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">12</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">Election Cycles & Parties</h3>
+                        <p className="text-[11px] text-zinc-500">Election timelines and party registry</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{electionsList.length}</span>
+                          <span className="text-[10px] text-zinc-400">Cycles</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 flex justify-between pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60">
+                          <span>Parties:</span>
+                          <strong className="text-zinc-800 dark:text-zinc-200 font-mono">{partiesList.length}</strong>
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/elections"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Setup Elections</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+
+                {/* 6. Users */}
+                {canAccess('users') && (
+                  <div className="bg-white dark:bg-[#111113] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-xs hover:bg-zinc-50/90 dark:hover:bg-zinc-900/70 hover:border-zinc-300 dark:hover:border-zinc-700 transition-all flex flex-col justify-between group">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200/80 dark:border-zinc-700/80 flex items-center justify-center text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                          <UserCog size={16} />
+                        </div>
+                        <span className="text-[11px] font-mono text-zinc-400">13</span>
+                      </div>
+                      <div>
+                        <h3 className="text-xs font-bold text-zinc-900 dark:text-white">User Access & Security</h3>
+                        <p className="text-[11px] text-zinc-500">Roles, module permissions & admins</p>
+                      </div>
+                      <div className="p-2.5 bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60 rounded-lg space-y-1 group-hover:bg-zinc-100/80 dark:group-hover:bg-zinc-800/60 transition-colors duration-150">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xl font-bold text-zinc-900 dark:text-white tabular-nums">{usersList.length}</span>
+                          <span className="text-[10px] text-zinc-400">Users</span>
+                        </div>
+                        <div className="text-[10px] text-zinc-500 pt-1 border-t border-zinc-200/40 dark:border-zinc-800/60 truncate">
+                          Role-based access & admin control
+                        </div>
+                      </div>
+                    </div>
+                    <Link
+                      to="/admin/users"
+                      className="mt-3 pt-2.5 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors"
+                    >
+                      <span>Manage Users</span>
+                      <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

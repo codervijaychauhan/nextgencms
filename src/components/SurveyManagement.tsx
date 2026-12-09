@@ -47,7 +47,7 @@ const POLITICAL_SENTIMENT_TEMPLATE: SurveyTemplate = {
   isSystem: true,
   fields: [
     { id: 'favored_party', label: 'Favored Party', type: 'select', options: [], required: true },
-    { id: 'sentiment_score', label: 'Support Score (1-5 Scale)', type: 'scale', required: true },
+    { id: 'sentiment_status', label: 'Voter Sentiment Status', type: 'select', options: ['Support', 'Neutral', 'Oppose', 'Other Party'], required: true },
     { id: 'key_concerns', label: 'Key Voter Concerns', type: 'multiselect', options: ['Development', 'Water Supply', 'Road Quality', 'Unemployment', 'Inflation', 'Electricity', 'Healthcare', 'Education'], required: false }
   ]
 };
@@ -698,7 +698,7 @@ export default function SurveyManagement() {
                       const campaignTemplate = templates.find(t => String(t.id).trim() === String(campaign.templateId).trim()) || templates.find(t => t.id === 'political_sentiment') || POLITICAL_SENTIMENT_TEMPLATE;
 
                   return (
-                    <tr key={campaign.id} className="hover:bg-zinc-50/20 dark:hover:bg-zinc-900/40">
+                    <tr key={campaign.id} className="row-hover">
                       {/* Name */}
                       <td className="px-4 py-2 max-w-xs">
                         <div className="flex items-center gap-2 truncate">

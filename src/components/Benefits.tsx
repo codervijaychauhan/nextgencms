@@ -935,7 +935,7 @@ export default function Benefits() {
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800 text-xs text-zinc-700 dark:text-zinc-400">
                 {paginatedBenefits.map(b => (
-                  <tr key={b.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-955/30 transition-all">
+                  <tr key={b.id} className="row-hover">
                     {/* Citizen ID details */}
                     <td className="py-2 px-3">
                       <div className="flex items-center gap-1.5 flex-wrap">

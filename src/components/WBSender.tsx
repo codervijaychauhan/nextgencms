@@ -935,7 +935,7 @@ export default function WBSender() {
                         const successPct = total > 0 ? Math.round((sent / total) * 100) : 0;
                         
                         return (
-                          <tr key={camp.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/10 transition-all">
+                          <tr key={camp.id} className="row-hover">
                             <td className="px-3 py-2">
                               <span className="font-bold text-zinc-950 dark:text-white text-xs">{camp.campaignName}</span>
                               <span className="text-[10px] text-zinc-400 ml-1.5">({camp.id})</span>

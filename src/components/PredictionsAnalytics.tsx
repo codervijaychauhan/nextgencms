@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   TrendingUp, 
+  TrendingDown,
   Target, 
   Users, 
   CheckCircle, 
@@ -89,7 +90,7 @@ const DEFAULT_VOTER_SENTIMENT_COLUMNS: ColumnDef<VoterSentimentColumnKey>[] = [
   { id: 'voter', label: 'Voter Name', category: 'Voter Info', required: true, defaultVisible: true, minWidth: '180px' },
   { id: 'epic', label: 'EPIC / Voter ID', category: 'Voter Info', defaultVisible: true, minWidth: '130px' },
   { id: 'guardianName', label: 'Father / Guardian Name', category: 'Voter Info', defaultVisible: false, minWidth: '140px' },
-  { id: 'sentiment', label: 'Sentiment & Score Meter', category: 'Sentiment', defaultVisible: true, minWidth: '160px' },
+  { id: 'sentiment', label: 'Voter Sentiment Status', category: 'Sentiment', defaultVisible: true, minWidth: '160px' },
   { id: 'favoredParty', label: 'Favored Party', category: 'Sentiment', defaultVisible: true, minWidth: '140px' },
   { id: 'location', label: 'Polling Booth / Station', category: 'Location', defaultVisible: true, minWidth: '170px' },
   { id: 'constituency', label: 'Constituency', category: 'Location', defaultVisible: false, minWidth: '140px' },
@@ -252,7 +253,6 @@ export const PredictionsAnalytics: React.FC = () => {
   // Voter Responses Tab Specific States
   const [voterSearchTerm, setVoterSearchTerm] = useState<string>('');
   const [voterSentimentFilter, setVoterSentimentFilter] = useState<string>('all');
-  const [voterScoreFilter, setVoterScoreFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [detailVoterRecord, setDetailVoterRecord] = useState<SentimentRecord | null>(null);
@@ -530,7 +530,7 @@ export const PredictionsAnalytics: React.FC = () => {
   // Reset pagination when filter criteria change
   useEffect(() => {
     setCurrentPage(1);
-  }, [voterSearchTerm, voterSentimentFilter, voterScoreFilter, selectedAdminId, selectedConstituencyFilter, selectedBoothFilter, selectedPartyFilter]);
+  }, [voterSearchTerm, voterSentimentFilter, selectedAdminId, selectedConstituencyFilter, selectedBoothFilter, selectedPartyFilter]);
 
   // Compute stats according to filters
   const computedAnalytics = useMemo(() => {
@@ -579,13 +579,12 @@ export const PredictionsAnalytics: React.FC = () => {
       totalScoreSum += score;
       scoredItemsCount++;
 
-      if (score >= 4) supportCount++;
-      else if (score <= 2) opposeCount++;
-      else neutralCount++;
+      const status = item.sentiment || (score >= 4 ? 'Support' : score <= 1 ? 'Oppose' : score === 2 ? 'Other Party' : 'Neutral');
 
-      if (item.sentiment === 'Other Party') {
-        otherCount++;
-      }
+      if (status === 'Support') supportCount++;
+      else if (status === 'Oppose') opposeCount++;
+      else if (status === 'Other Party') otherCount++;
+      else neutralCount++;
 
       // Party breakdown
       const pName = item.favoredPartyName || 'Undecided / Independent';
@@ -673,8 +672,9 @@ export const PredictionsAnalytics: React.FC = () => {
         boothMap[bId] = { total: 0, support: 0, neutral: 0, oppose: 0, boothName: bName };
       }
       boothMap[bId].total++;
-      if (item.sentimentScore >= 4) boothMap[bId].support++;
-      else if (item.sentimentScore <= 2) boothMap[bId].oppose++;
+      const itemStatus = item.sentiment || (item.sentimentScore >= 4 ? 'Support' : item.sentimentScore <= 1 ? 'Oppose' : item.sentimentScore === 2 ? 'Other Party' : 'Neutral');
+      if (itemStatus === 'Support') boothMap[bId].support++;
+      else if (itemStatus === 'Oppose') boothMap[bId].oppose++;
       else boothMap[bId].neutral++;
     });
 
@@ -804,22 +804,13 @@ export const PredictionsAnalytics: React.FC = () => {
     // Sentiment Filter
     if (voterSentimentFilter !== 'all') {
       list = list.filter(item => {
-        if (voterSentimentFilter === 'Support') return item.sentimentScore >= 4;
-        if (voterSentimentFilter === 'Neutral') return item.sentimentScore === 3;
-        if (voterSentimentFilter === 'Oppose') return item.sentimentScore <= 2;
-        if (voterSentimentFilter === 'Other Party') return item.sentiment === 'Other Party';
-        return true;
+        const itemStatus = item.sentiment || (item.sentimentScore >= 4 ? 'Support' : item.sentimentScore <= 1 ? 'Oppose' : item.sentimentScore === 2 ? 'Other Party' : 'Neutral');
+        return itemStatus === voterSentimentFilter;
       });
     }
 
-    // Score Filter
-    if (voterScoreFilter !== 'all') {
-      const scoreNum = Number(voterScoreFilter);
-      list = list.filter(item => item.sentimentScore === scoreNum);
-    }
-
     return list;
-  }, [computedAnalytics.filteredSentiments, voterSearchTerm, voterSentimentFilter, voterScoreFilter]);
+  }, [computedAnalytics.filteredSentiments, voterSearchTerm, voterSentimentFilter]);
 
   // Paginated Voter Responses
   const totalPages = Math.ceil(filteredVoterResponses.length / pageSize) || 1;
@@ -830,7 +821,7 @@ export const PredictionsAnalytics: React.FC = () => {
 
   const handleDownloadCSV = () => {
     const csvContent = "data:text/csv;charset=utf-8," 
-      + ["Voter Name,EPIC ID,Guardian Name,Mobile,Email,Age,Gender,Caste,Village,House No,Booth,Constituency,Favored Party,Sentiment Score,Sentiment Classification,Key Concerns,Survey Title,Election Cycle,Recorded By ID,Recorded By Name,Admin ID,Admin Name,Date"].join(",") + "\n"
+      + ["Voter Name,EPIC ID,Guardian Name,Mobile,Email,Age,Gender,Caste,Village,House No,Booth,Constituency,Favored Party,Voter Sentiment Status,Key Concerns,Survey Title,Election Cycle,Recorded By ID,Recorded By Name,Admin ID,Admin Name,Date"].join(",") + "\n"
       + filteredVoterResponses.map(s => [
           `"${(s.voterName || '').replace(/"/g, '""')}"`,
           `"${(s.voterEpic || '').replace(/"/g, '""')}"`,
@@ -845,8 +836,7 @@ export const PredictionsAnalytics: React.FC = () => {
           `"${(s.boothName || s.boothId || '').replace(/"/g, '""')}"`,
           `"${(s.constituencyName || s.constituencyId || '').replace(/"/g, '""')}"`,
           `"${(s.favoredPartyName || '').replace(/"/g, '""')}"`,
-          s.sentimentScore,
-          `"${(s.sentiment || (s.sentimentScore >= 4 ? 'Support' : s.sentimentScore <= 2 ? 'Oppose' : 'Neutral')).replace(/"/g, '""')}"`,
+          `"${(s.sentiment || (s.sentimentScore >= 4 ? 'Support' : s.sentimentScore <= 1 ? 'Oppose' : s.sentimentScore === 2 ? 'Other Party' : 'Neutral')).replace(/"/g, '""')}"`,
           `"${(s.keyConcerns || []).join('; ').replace(/"/g, '""')}"`,
           `"${(s.surveyTitle || '').replace(/"/g, '""')}"`,
           `"${(s.electionYear || '').replace(/"/g, '""')}"`,
@@ -1148,17 +1138,19 @@ export const PredictionsAnalytics: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Card 4: Avg Sentiment Strength */}
+                {/* Card 4: Opposed Base */}
                 <div className="p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-sm space-y-2 relative overflow-hidden">
                   <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase text-blue-500 tracking-wider">Avg Strength</span>
-                    <TrendingUp size={16} className="text-blue-500" />
+                    <span className="text-[10px] font-black uppercase text-rose-500 tracking-wider">Oppose Base</span>
+                    <TrendingDown size={16} className="text-rose-500" />
                   </div>
                   <div className="space-y-0.5">
-                    <h3 className="text-2xl font-black tracking-tight text-blue-500">
-                      {computedAnalytics.averageStrength > 0 ? computedAnalytics.averageStrength.toFixed(1) : '0.0'}/5
+                    <h3 className="text-2xl font-black tracking-tight text-rose-500">
+                      {computedAnalytics.opposePercentage.toFixed(1)}%
                     </h3>
-                    <p className="text-[10px] text-zinc-500 font-bold uppercase">Average Score</p>
+                    <p className="text-[10px] text-zinc-500 font-bold uppercase">
+                      {computedAnalytics.opposeCount} Opposed
+                    </p>
                   </div>
                 </div>
 
@@ -1419,7 +1411,7 @@ export const PredictionsAnalytics: React.FC = () => {
                           else if (bs.supportRate < 50) tagClass = 'text-amber-500 bg-amber-50 dark:bg-amber-500/10';
 
                           return (
-                            <tr key={bs.boothId} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/20 transition-colors font-medium">
+                            <tr key={bs.boothId} className="row-hover font-medium">
                               {boothColumnManager.visibleColumns.map(col => {
                                 switch (col.id) {
                                   case 'boothName':
@@ -1729,28 +1721,11 @@ export const PredictionsAnalytics: React.FC = () => {
                   onChange={(e) => setVoterSentimentFilter(e.target.value)}
                   className="w-full px-3 py-1.5 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold rounded-xl bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 focus:ring-2 focus:ring-blue-500 appearance-none cursor-pointer pr-8"
                 >
-                  <option value="all">🎯 All Sentiment Types</option>
-                  <option value="Support">🟢 Support Base (Score 4-5)</option>
-                  <option value="Neutral">🟡 Neutral / Swing (Score 3)</option>
-                  <option value="Oppose">🔴 Opposed Base (Score 1-2)</option>
-                  <option value="Other Party">🔵 Other Party Preference</option>
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
-              </div>
-
-              {/* Exact Sentiment Score Filter */}
-              <div className="relative">
-                <select
-                  value={voterScoreFilter}
-                  onChange={(e) => setVoterScoreFilter(e.target.value)}
-                  className="w-full px-3 py-1.5 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold rounded-xl bg-zinc-50 dark:bg-zinc-950 text-zinc-800 dark:text-zinc-200 focus:ring-2 focus:ring-blue-500 appearance-none cursor-pointer pr-8"
-                >
-                  <option value="all">⭐ All Rating Scores</option>
-                  <option value="5">Score 5 — Strong Support (100%)</option>
-                  <option value="4">Score 4 — Supporting (80%)</option>
-                  <option value="3">Score 3 — Neutral / Swing (60%)</option>
-                  <option value="2">Score 2 — Lean Oppose (40%)</option>
-                  <option value="1">Score 1 — Strongly Opposed (20%)</option>
+                  <option value="all">🎯 All Sentiment Statuses</option>
+                  <option value="Support">🟢 Support</option>
+                  <option value="Neutral">🟡 Neutral</option>
+                  <option value="Oppose">🔴 Oppose</option>
+                  <option value="Other Party">🔵 Other Party</option>
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400 pointer-events-none" />
               </div>
@@ -1805,23 +1780,10 @@ export const PredictionsAnalytics: React.FC = () => {
                     </tr>
                   ) : (
                     paginatedVoterResponses.map(record => {
-                      const score = record.sentimentScore || 3;
-                      const scorePercent = score * 20;
-
-                      let sentimentBadgeClass = 'bg-yellow-100 text-yellow-850 dark:bg-yellow-950/50 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800/60';
-                      let sentimentLabel = 'Neutral';
-                      if (score >= 4) {
-                        sentimentBadgeClass = 'bg-emerald-100 text-emerald-850 dark:bg-emerald-950/50 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60';
-                        sentimentLabel = score === 5 ? 'Strong Support' : 'Supporting';
-                      } else if (score <= 2) {
-                        sentimentBadgeClass = 'bg-red-100 text-red-850 dark:bg-red-950/50 dark:text-red-400 border-red-200 dark:border-red-800/60';
-                        sentimentLabel = score === 1 ? 'Strongly Opposed' : 'Lean Oppose';
-                      }
-
                       return (
                         <tr 
                           key={record.id} 
-                          className="hover:bg-zinc-50/60 dark:hover:bg-zinc-800/30 transition-colors group cursor-pointer"
+                          className="row-hover group cursor-pointer"
                           onClick={() => setDetailVoterRecord(record)}
                         >
                           {voterSentimentColumnManager.visibleColumns.map(col => {
@@ -1867,24 +1829,19 @@ export const PredictionsAnalytics: React.FC = () => {
                               case 'sentiment':
                                 return (
                                   <td key={col.id} className="py-2.5 px-4">
-                                    <div className="space-y-1 max-w-[150px]">
-                                      <div className="flex items-center justify-between gap-1.5">
-                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${sentimentBadgeClass}`}>
-                                          {sentimentLabel}
+                                    {(() => {
+                                      const status = record.sentiment || (record.sentimentScore >= 4 ? 'Support' : record.sentimentScore <= 1 ? 'Oppose' : record.sentimentScore === 2 ? 'Other Party' : 'Neutral');
+                                      const badgeClass = 
+                                        status === 'Support' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' :
+                                        status === 'Oppose' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800' :
+                                        status === 'Other Party' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800' :
+                                        'bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700';
+                                      return (
+                                        <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-block ${badgeClass}`}>
+                                          {status}
                                         </span>
-                                        <span className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">
-                                          {scorePercent}%
-                                        </span>
-                                      </div>
-                                      <div className="h-1.5 w-full bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
-                                        <div 
-                                          style={{ width: `${scorePercent}%` }}
-                                          className={`h-full rounded-full transition-all duration-300 ${
-                                            score >= 4 ? 'bg-emerald-500' : score <= 2 ? 'bg-red-500' : 'bg-amber-400'
-                                          }`}
-                                        />
-                                      </div>
-                                    </div>
+                                      );
+                                    })()}
                                   </td>
                                 );
 
@@ -2310,21 +2267,21 @@ export const PredictionsAnalytics: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-xs text-zinc-500 block font-semibold">Sentiment Score Rating</span>
+                  <span className="text-xs text-zinc-500 block font-semibold">Voter Sentiment Status</span>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm font-black text-zinc-900 dark:text-white">
-                      {detailVoterRecord.sentimentScore}/5
-                    </span>
-                    <span className="text-xs text-zinc-500">
-                      ({detailVoterRecord.sentimentScore * 20}%)
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      detailVoterRecord.sentimentScore >= 4 ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400' :
-                      detailVoterRecord.sentimentScore <= 2 ? 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-400' :
-                      'bg-yellow-100 text-yellow-850 dark:bg-yellow-950 dark:text-yellow-400'
-                    }`}>
-                      {detailVoterRecord.sentiment || (detailVoterRecord.sentimentScore >= 4 ? 'Support' : detailVoterRecord.sentimentScore <= 2 ? 'Oppose' : 'Neutral')}
-                    </span>
+                    {(() => {
+                      const status = detailVoterRecord.sentiment || (detailVoterRecord.sentimentScore >= 4 ? 'Support' : detailVoterRecord.sentimentScore <= 1 ? 'Oppose' : detailVoterRecord.sentimentScore === 2 ? 'Other Party' : 'Neutral');
+                      const badgeClass = 
+                        status === 'Support' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' :
+                        status === 'Oppose' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/40 dark:text-rose-400 border border-rose-200 dark:border-rose-800' :
+                        status === 'Other Party' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-400 border border-amber-200 dark:border-amber-800' :
+                        'bg-zinc-100 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700';
+                      return (
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold border ${badgeClass}`}>
+                          {status}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 
